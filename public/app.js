@@ -2,12 +2,13 @@
 // Labels und Armaturenbrett sind HTML. Blick per Ziehen, Pfeiltasten oder Drift.
 import * as THREE from "three";
 import { WELTEN, welt } from "./welten.js";
-import { sterne, sternbilder, positionen, weltenZaehlung, galaxieRichtung, hash01, ZEITRAEUME } from "./daten.js";
+import { sterne, sternbilder, positionen, weltenZaehlung, galaxieRichtung, hash01, ZEITRAEUME, kuerzelFuer } from "./daten.js";
 import { kapitelBauen } from "./kapitel.js";
 import { karteOeffnen, karteSchliessen, karteOffen, karteElement } from "./karte.js";
 import { tx, sprache_, weltName } from "./texte.js";
 import { himmelExportieren } from "./austausch.js";
 import { vergleichen, zusammenfuehren } from "./vergleich.js";
+import { hilfeOeffnen } from "./hilfe.js";
 const TU = tx().ui;
 
 const RADIUS = 100;
@@ -609,7 +610,7 @@ function kapitelVerdrahten(kapitel) {
   let aktiv = -1;
   const setzen = (i) => {
     if (i === aktiv) return;
-    aktiv = i;
+    aktiv = kapitelJetzt = i;
     kapitelAnwenden(i >= 0 ? kapitel[i] : null);
     punkte.forEach((p, j) => p.toggleAttribute("aria-current", j === i) || (j === i ? p.setAttribute("aria-current", "true") : p.removeAttribute("aria-current")));
     fluss.classList.toggle("da", i >= 0);
@@ -633,6 +634,32 @@ function kapitelVerdrahten(kapitel) {
   scrollHinweis = () => { weiter.classList.toggle("weg", scrollY > 40 || aktiv >= 0); };
 }
 
+// ---------------------------------------------------------------- Tastaturkürzel (Tabelle in daten.js, Hilfe mit "?")
+let kapitelJetzt = -1;
+/** Springt ein Kapitel weiter (+1) oder zurück (-1); vor dem ersten Kapitel liegt der freie Himmel. */
+function kapitelSpringen(richtung) {
+  const abschnitte = [...document.querySelectorAll("#rueckblick .kapitel")];
+  if (!abschnitte.length) return;
+  const verhalten = ruhig.matches ? "auto" : "smooth";
+  const ziel = Math.min(kapitelJetzt + richtung, abschnitte.length - 1);
+  if (ziel < 0) { scrollTo({ top: 0, behavior: verhalten }); return; }
+  abschnitte[ziel].scrollIntoView({ behavior: verhalten, block: "start" });
+}
+const WIRKUNG = {
+  zeit4w: () => zeitraumWaehlen("4w"), zeit6m: () => zeitraumWaehlen("6m"), zeit1y: () => zeitraumWaehlen("1y"),
+  alleWelten: () => { if (!zustand.vergleich) weltWaehlen(null); },
+  kapitelVor: () => kapitelSpringen(1), kapitelZurueck: () => kapitelSpringen(-1),
+  hilfe: () => hilfeOeffnen(),
+};
+addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || document.querySelector("dialog[open]")) return; // offene Dialoge (Hilfe, eigener Himmel) gehen vor
+  const w = kuerzelFuer({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, ziel: e.target });
+  if (!w || !WIRKUNG[w]) return;
+  e.preventDefault();
+  WIRKUNG[w]();
+});
+$("#hilfe-knopf")?.addEventListener("click", () => hilfeOeffnen());
+
 // ---------------------------------------------------------------- Aufbau und Abbau
 let gebaut = false;
 function himmelAbbauen() {
@@ -644,6 +671,7 @@ function himmelAbbauen() {
   $("#legende").innerHTML = ""; zaehler.clear();
   $("#rueckblick").innerHTML = ""; $("#fluss").innerHTML = "";
   if (kapitelIO) { kapitelIO.disconnect(); kapitelIO = null; }
+  kapitelJetzt = -1;
   Object.assign(zustand, { sterne: [], pos: [], paare: [], hover: -1, gewaehlt: -1, fokus: null, dunkelZeigen: false, pan: false, welt: null, groesseZiel: null, groesse: null, hellZiel: null });
   gebaut = false;
 }

@@ -47,7 +47,7 @@ const DE = {
     unter: "Himmelsatlas meiner Musik", stand: "Stand", quelle: "Quelle", blick: "Blick", laden: "Lade den Himmel …",
     eigenKnopf: "Dein eigener Himmel", zeitraum: "Zeitraum", z4w: "4 W", z6m: "6 M", z1y: "1 J",
     sterne: "Sterne", welten: "Welten", sternbilder: "Sternbilder", sternbilderKurz: "Sternbilder", hoerwelten: "Hörwelten", brett: "Armaturenbrett",
-    ziehen: "Ziehen dreht den Blick", tasten: "Pfeiltasten drehen, Tab springt zu den Welten", weiter: "Scrollen für den Rückblick",
+    ziehen: "Ziehen dreht den Blick", tasten: "Pfeiltasten drehen, Tab springt zu den Welten", weiter: "Scrollen für den Rückblick", tastatur: "Tastatur (?)",
     kapitelNav: "Kapitel", canvas: "Sternenhimmel: ein Stern pro Künstler, farbig nach Hörwelt. Ziehen dreht den Blick.",
     noscript: "Resonanz braucht JavaScript: der Himmel wird im Browser aus einer JSON-Datei gerechnet.",
     stern: "Stern", sterneKlein: "Sterne", az: "Az", hoehe: "Hö", richtungen: ["N", "O", "S", "W"],
@@ -104,6 +104,17 @@ const DE = {
     },
     wochentage: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
     monatsnamen: ["Jän", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
+  },
+  hilfe: {
+    titel: "Tastatur", schliessen: "Hilfe schließen", spalten: ["Taste", "Wirkung"], kuerzel: "Kürzel", szene: "Im Himmel",
+    wirkung: {
+      zeit4w: "Zeitraum 4 Wochen", zeit6m: "Zeitraum 6 Monate", zeit1y: "Zeitraum 1 Jahr", alleWelten: "Weltfilter aufheben",
+      kapitelVor: "Nächstes Kapitel", kapitelZurueck: "Voriges Kapitel (vor dem ersten: zurück zum Himmel)", hilfe: "Diese Hilfe öffnen",
+      drehen: "Blick drehen (mit Umschalt schneller)", sternWaehlen: "Stern nahe der Bildmitte öffnen (Himmel fokussiert)",
+      springen: "Zu Welten, Zeitraum und Kapiteln springen", schliessen: "Karte oder Hilfe schließen",
+    },
+    tasten: { Pfeile: "Pfeiltasten", Enter: "Enter / Leertaste", Tab: "Tab", Esc: "Esc" },
+    fuss: "Kürzel wirken nicht, solange du in einem Eingabefeld schreibst.",
   },
   karte: {
     schliessen: "Karte schließen", keineSongs: "Keine Top-Songs im Schnappschuss, nur als Künstler gehört.", aufSpotify: "Auf Spotify öffnen",
@@ -185,7 +196,7 @@ const EN = {
     unter: "Star atlas of my music", stand: "As of", quelle: "Source", blick: "View", laden: "Loading the sky …",
     eigenKnopf: "Your own sky", zeitraum: "Period", z4w: "4 wk", z6m: "6 mo", z1y: "1 yr",
     sterne: "Stars", welten: "Worlds", sternbilder: "Constellations", sternbilderKurz: "Lines", hoerwelten: "Listening worlds", brett: "Instrument panel",
-    ziehen: "Drag to look around", tasten: "Arrow keys turn, Tab jumps to the worlds", weiter: "Scroll for the retrospective",
+    ziehen: "Drag to look around", tasten: "Arrow keys turn, Tab jumps to the worlds", weiter: "Scroll for the retrospective", tastatur: "Keyboard (?)",
     kapitelNav: "Chapters", canvas: "Night sky: one star per artist, coloured by listening world. Drag to look around.",
     noscript: "Resonanz needs JavaScript: the sky is computed in the browser from a JSON file.",
     stern: "star", sterneKlein: "stars", az: "Az", hoehe: "Alt", richtungen: ["N", "E", "S", "W"],
@@ -242,6 +253,17 @@ const EN = {
     },
     wochentage: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     monatsnamen: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  },
+  hilfe: {
+    titel: "Keyboard", schliessen: "Close help", spalten: ["Key", "Action"], kuerzel: "Shortcuts", szene: "In the sky",
+    wirkung: {
+      zeit4w: "Period 4 weeks", zeit6m: "Period 6 months", zeit1y: "Period 1 year", alleWelten: "Clear the world filter",
+      kapitelVor: "Next chapter", kapitelZurueck: "Previous chapter (before the first: back to the sky)", hilfe: "Open this help",
+      drehen: "Turn the view (faster with Shift)", sternWaehlen: "Open the star nearest the centre (sky focused)",
+      springen: "Jump to worlds, period and chapters", schliessen: "Close card or help",
+    },
+    tasten: { Pfeile: "Arrow keys", Enter: "Enter / Space", Tab: "Tab", Esc: "Esc" },
+    fuss: "Shortcuts are off while you type in a field.",
   },
   karte: {
     schliessen: "Close card", keineSongs: "No top songs in the snapshot, only heard as an artist.", aufSpotify: "Open on Spotify",

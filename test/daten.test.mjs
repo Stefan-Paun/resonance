@@ -179,3 +179,74 @@ test("Alter eigener Himmel mit Cover- und Bild-URLs rechnet weiter, Bilder falle
   assert.ok(s.every((x) => !("bild" in x)));
   assert.equal(s.find((x) => x.id === "a").songs.length, 3);
 });
+
+// ---------------------------------------------------------------- Tastaturkürzel (#10)
+import { KUERZEL, SZENE_TASTEN, kuerzelFuer } from "../public/daten.js";
+import { spracheSetzen, tx } from "../public/texte.js";
+
+test("Kürzel: jede Taste genau einmal, jede Wirkung genau einmal", () => {
+  const tasten = KUERZEL.map((k) => k.taste);
+  assert.equal(new Set(tasten).size, tasten.length, "doppelte Taste");
+  const wirkungen = KUERZEL.map((k) => k.wirkung);
+  assert.equal(new Set(wirkungen).size, wirkungen.length, "doppelte Wirkung");
+  for (const t of tasten) assert.equal(t.length, 1, `Kürzel ${t} ist kein einzelnes Zeichen`);
+});
+
+test("Kürzel kollidieren nicht mit Pfeilen, Enter, Leertaste, Tab und Esc der Szene", () => {
+  const belegt = new Set(SZENE_TASTEN.flatMap((s) => s.tasten));
+  for (const t of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", " ", "Tab", "Escape"]) assert.ok(belegt.has(t), t);
+  for (const k of KUERZEL) assert.ok(!belegt.has(k.taste), `${k.taste} ist schon belegt`);
+  for (const t of belegt) assert.equal(kuerzelFuer({ key: t }), null, `${t} darf kein Kürzel auslösen`);
+});
+
+test("Kürzel: jede Wirkung und jede Szenentaste hat Text in DE und EN", () => {
+  for (const code of ["de", "en"]) {
+    spracheSetzen(code);
+    try {
+      const T = tx().hilfe;
+      for (const k of [...KUERZEL, ...SZENE_TASTEN]) {
+        assert.equal(typeof T.wirkung[k.wirkung], "string", `${code}: ${k.wirkung}`);
+        assert.ok(T.wirkung[k.wirkung].length > 3, `${code}: ${k.wirkung}`);
+      }
+      for (const s of SZENE_TASTEN) assert.ok(T.tasten[s.taste], `${code}: Tastenname ${s.taste}`);
+      assert.deepEqual(Object.keys(T.wirkung).sort(), [...KUERZEL, ...SZENE_TASTEN].map((k) => k.wirkung).sort(), `${code}: überzählige Texte`);
+    } finally { spracheSetzen("de"); }
+  }
+});
+
+test("kuerzelFuer: Tasten, Großbuchstaben, Fragezeichen", () => {
+  assert.equal(kuerzelFuer({ key: "1" }), "zeit4w");
+  assert.equal(kuerzelFuer({ key: "2" }), "zeit6m");
+  assert.equal(kuerzelFuer({ key: "3" }), "zeit1y");
+  assert.equal(kuerzelFuer({ key: "0" }), "alleWelten");
+  assert.equal(kuerzelFuer({ key: "j" }), "kapitelVor");
+  assert.equal(kuerzelFuer({ key: "J" }), "kapitelVor");
+  assert.equal(kuerzelFuer({ key: "K" }), "kapitelZurueck");
+  assert.equal(kuerzelFuer({ key: "?" }), "hilfe");
+  assert.equal(kuerzelFuer({ key: "x" }), null);
+  assert.equal(kuerzelFuer({ key: "4" }), null);
+  assert.equal(kuerzelFuer({}), null);
+  assert.equal(kuerzelFuer(null), null);
+});
+
+test("kuerzelFuer: nicht mit Strg/Cmd/Alt und nicht in Eingabefeldern", () => {
+  assert.equal(kuerzelFuer({ key: "1", ctrlKey: true }), null);
+  assert.equal(kuerzelFuer({ key: "j", metaKey: true }), null);
+  assert.equal(kuerzelFuer({ key: "k", altKey: true }), null);
+  for (const tagName of ["INPUT", "TEXTAREA", "SELECT", "input"]) assert.equal(kuerzelFuer({ key: "1", ziel: { tagName } }), null, tagName);
+  assert.equal(kuerzelFuer({ key: "1", ziel: { tagName: "DIV", isContentEditable: true } }), null);
+  assert.equal(kuerzelFuer({ key: "1", ziel: { tagName: "BUTTON" } }), "zeit4w");
+  assert.equal(kuerzelFuer({ key: "?", ziel: { tagName: "CANVAS" } }), "hilfe");
+});
+
+test("Tastaturhilfe: Dialog und Knopf stehen in index.html, app.js verdrahtet sie", () => {
+  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /<dialog class="hilfe" id="hilfe"/);
+  assert.match(html, /id="hilfe-knopf"[^>]*aria-controls="hilfe"/);
+  const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.match(app, /kuerzelFuer\(/);
+  assert.match(app, /hilfeOeffnen/);
+  const hilfe = readFileSync(new URL("../public/hilfe.js", import.meta.url), "utf8");
+  assert.match(hilfe, /showModal\(\)/);
+  assert.match(hilfe, /zuletztFokus/);
+});
