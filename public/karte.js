@@ -22,7 +22,7 @@ function anlegen() {
   el.hidden = true;
   document.body.appendChild(el);
   el.addEventListener("click", (e) => { if (e.target.closest("[data-zu]")) karteSchliessen(); });
-  addEventListener("keydown", (e) => { if (e.key === "Escape" && !el.hidden) karteSchliessen(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !el.hidden && !document.querySelector("dialog[open]")) karteSchliessen(); }); // offener Dialog (Hilfe, eigener Himmel) schließt zuerst
 }
 
 /** Öffnet die Karte für einen Stern. rang(z, id) liefert den Platz im Zeitraum oder null. */

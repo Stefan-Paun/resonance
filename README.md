@@ -8,11 +8,12 @@
 
 ## What you see
 
-- **The sky.** ~200 stars, sized by how much you listen, haloed in the colour of their world. Artists who share songs are joined by constellation lines. Drag to look around, arrow keys work too, `Enter` opens the star nearest the centre.
+- **The sky.** ~200 stars, sized by how much you listen, haloed in the colour of their world. Artists who share songs are joined by constellation lines. Drag to look around, arrow keys work too, `Enter` opens the star nearest the centre. `1`/`2`/`3` switch the period, `0` clears the world filter, `J`/`K` jump between chapters, `?` lists all shortcuts.
 - **Eight worlds.** German rap, Rap & hip-hop, Night & R&B, Phonk & techno, Latin, Rock & classics, Pop, Focus & lo-fi (plus "stray light" for the unclassifiable). The mapping from MusicBrainz tags lives in [`public/welten.js`](public/welten.js) and is tested.
 - **The instrument panel.** Period switch (4 weeks · 6 months · 1 year) with an amber cursor, a legend that filters the sky, red-light readouts that follow the period.
 - **The retrospective.** Scroll chapters: your worlds, what's new, the ever-burning, what faded, where the sound comes from; with your own account also release years and what you played last. All text is generated from the data.
 - **Star cards.** Tap a star or a name: ranks, genres, origin and a link to the artist on Spotify. In your own sky the card also lists your top songs with length. No cover art and no audio previews (see Licences).
+- **Link preview.** Shared links show a 1200 × 630 JPEG (`public/og.jpg`, cut from `docs/himmel.png`) with alt text, via Open Graph and a `summary_large_image` Twitter card; WebP stays only as the no-WebGL still.
 - **German and English.** The interface follows your browser language; the `EN`/`DE` switch in the cartouche (or `?lang=en`) overrides it.
 - **Your own sky.** Drop the ZIP of your Spotify *Extended Streaming History* for an hour-by-weekday heatmap, months, night share and streaks. Or sign in with your own Spotify app (PKCE, in the browser). Everything stays in `localStorage`.
 - **More sources.** The same history chapters work with an Apple Music *Play Activity* CSV, a Last.fm export (CSV or `user.getRecentTracks` JSON) and `watch-history.json` from Google Takeout (YouTube Music entries only). The source is recognised from the content, not the file name. Readers live in [`public/quellen/`](public/quellen/) as pure modules around one shared entry format (`t` in UTC, artist, title, optional album and listening time, source); sources without listening time count 3.5 minutes per entry. Files are capped at 150 MB / 3 million rows and read in chunks with a progress line. Nothing is uploaded; test fixtures are invented.
@@ -36,6 +37,17 @@ Open `http://127.0.0.1:8742/`. The demo uses the frozen snapshot in `data/snapsh
 - **The file holds only aggregates:** artist ids and names, weights per period (4 weeks, 6 months, 1 year), up to eight genres per artist, a weighted genre list, the month of the snapshot and a free-text display name. No listening times, no account id, no links, no songs. A test checks the exported fields against an allow-list (`ERLAUBTE_FELDER` in [`public/austausch.js`](public/austausch.js)).
 - **Strict import:** version, types, size (256 KB) and counts are checked, unknown fields are dropped, control characters and angle brackets are stripped, names are shown via `textContent` or escaped. The other file stays in memory; only the checked copy is stored, and only if you tick "remember" (and is re-checked on every read).
 - **The match** ([`public/vergleich.js`](public/vergleich.js)) is the mean of two cosine similarities, over artist weights and over genre weights, both also shown separately. Artists are matched by id, otherwise by normalised name. Lists: shared, only A, only B, bridges (different artists, same genre). Identical skies give 100 %, disjoint ones 0 %, and swapping A and B changes nothing.
+
+## Embed
+
+`?embed=1` shows only the drifting sky: no retrospective, no instrument panel, no star card, no scrolling, just the title in a corner and an *Open full view* link. Clicking a star opens the full page in a new tab. Your own sky from this browser is not loaded in this mode, it is always the public snapshot.
+
+```html
+<iframe src="https://stefanpaun.page/resonanz/?embed=1&lang=en" title="Resonanz – a star atlas of my music"
+  width="640" height="400" loading="lazy" referrerpolicy="no-referrer" style="border:0"></iframe>
+```
+
+No `allow` permissions are needed (the sky uses neither camera, microphone nor fullscreen). GitHub Pages sends no `X-Frame-Options` header, so other sites can frame the page; `?embed=0` or leaving the parameter out gives the normal page.
 
 ## Refresh the snapshot (owner)
 

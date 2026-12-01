@@ -200,3 +200,53 @@ export const LANDNAMEN = {
   CZ: "Tschechien", IE: "Irland", DK: "Dänemark", BE: "Belgien", PL: "Polen", NG: "Nigeria", JM: "Jamaika", AR: "Argentinien",
   CL: "Chile", DO: "Dominikanische Republik", CU: "Kuba", NZ: "Neuseeland", IS: "Island", FI: "Finnland", PT: "Portugal",
 };
+
+// ---------------------------------------------------------------- Tastatur
+/** Kürzel der Seite: Taste (wie event.key, Buchstaben klein) → Wirkung. Overlay und Test lesen daraus. */
+export const KUERZEL = [
+  { taste: "1", wirkung: "zeit4w" },
+  { taste: "2", wirkung: "zeit6m" },
+  { taste: "3", wirkung: "zeit1y" },
+  { taste: "0", wirkung: "alleWelten" },
+  { taste: "j", wirkung: "kapitelVor" },
+  { taste: "k", wirkung: "kapitelZurueck" },
+  { taste: "?", wirkung: "hilfe" },
+];
+/** Tasten, die die Szene, die Sternkarte oder der Browser schon belegen; sie stehen nur zur Erklärung im Overlay. */
+export const SZENE_TASTEN = [
+  { taste: "Pfeile", tasten: ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"], wirkung: "drehen" },
+  { taste: "Enter", tasten: ["Enter", " "], wirkung: "sternWaehlen" },
+  { taste: "Tab", tasten: ["Tab"], wirkung: "springen" },
+  { taste: "Esc", tasten: ["Escape"], wirkung: "schliessen" },
+];
+const FELDER = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+
+/**
+ * Welche Wirkung hat ein Tastendruck? null, wenn keine (oder wenn er nicht uns gehört).
+ * e: { key, ctrlKey, metaKey, altKey, ziel: { tagName, isContentEditable } }
+ */
+export function kuerzelFuer(e) {
+  if (!e || typeof e.key !== "string" || e.ctrlKey || e.metaKey || e.altKey) return null;
+  const z = e.ziel;
+  if (z && (FELDER.has(String(z.tagName || "").toUpperCase()) || z.isContentEditable)) return null;
+  const taste = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  return KUERZEL.find((k) => k.taste === taste)?.wirkung ?? null;
+}
+
+// ---------------------------------------------------------------- Anzeige-Modus (Einbetten)
+const AUS = new Set(["0", "false", "nein", "no", "off"]);
+/** Liest nur ?embed und ?lang aus der Adresse; alles andere wird ignoriert. embed=0/false schaltet ab. */
+export function anzeigeModus(search) {
+  let q;
+  try { q = new URLSearchParams(typeof search === "string" ? search : ""); } catch { q = new URLSearchParams(); }
+  const embed = q.has("embed") && !AUS.has(String(q.get("embed")).trim().toLowerCase());
+  const l = q.get("lang");
+  return { embed, lang: l === "de" || l === "en" ? l : null };
+}
+/** Adresse der Vollseite zu einer eingebetteten Seite: ohne ?embed und ohne Anker, ?lang bleibt. */
+export function vollseiteUrl(href) {
+  const u = new URL(href);
+  u.searchParams.delete("embed");
+  u.hash = "";
+  return u.toString();
+}

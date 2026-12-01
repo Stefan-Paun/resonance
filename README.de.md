@@ -8,11 +8,12 @@
 
 ## Was man sieht
 
-- **Der Himmel.** Rund 200 Sterne, Größe nach Hörgewicht, Halo in der Farbe ihrer Welt. Künstler mit gemeinsamen Songs sind durch Sternbildlinien verbunden. Ziehen dreht den Blick, Pfeiltasten gehen auch, `Enter` öffnet den Stern in der Bildmitte.
+- **Der Himmel.** Rund 200 Sterne, Größe nach Hörgewicht, Halo in der Farbe ihrer Welt. Künstler mit gemeinsamen Songs sind durch Sternbildlinien verbunden. Ziehen dreht den Blick, Pfeiltasten gehen auch, `Enter` öffnet den Stern in der Bildmitte. `1`/`2`/`3` wechseln den Zeitraum, `0` hebt den Weltfilter auf, `J`/`K` springen zwischen den Kapiteln, `?` zeigt alle Kürzel.
 - **Acht Welten.** Deutschrap, Rap & Hip-Hop, Nacht & R&B, Phonk & Tekkno, Latino, Rock & Klassiker, Pop, Fokus & Lo-fi (plus „Streulicht“ für Unzuordenbares). Die Zuordnung aus MusicBrainz-Tags steht in [`public/welten.js`](public/welten.js) und ist getestet.
 - **Das Armaturenbrett.** Zeitraum-Schalter (4 Wochen · 6 Monate · 1 Jahr) mit Bernstein-Cursor, eine Legende, die den Himmel filtert, Messwerte in Rotlicht, die dem Zeitraum folgen.
 - **Der Rückblick.** Scroll-Kapitel: deine Welten, was gerade läuft, Dauerbrenner, Verblasstes, Herkunft; mit eigenem Konto auch Jahrgänge und zuletzt gehört. Jeder Text entsteht aus den Daten.
 - **Sternkarten.** Stern oder Namen antippen: Plätze, Genres, Herkunft und ein Link zum Künstler auf Spotify. Im eigenen Himmel zeigt die Karte auch deine Top-Songs mit Dauer. Keine Cover und keine Hörproben (siehe Lizenzen).
+- **Link-Vorschau.** Geteilte Links zeigen ein JPEG in 1200 × 630 (`public/og.jpg`, aus `docs/himmel.png` geschnitten) mit Alt-Text, über Open Graph und eine `summary_large_image`-Twitter-Card; WebP bleibt nur als Standbild ohne WebGL.
 - **Deutsch und Englisch.** Die Oberfläche folgt der Browsersprache; der Schalter `EN`/`DE` in der Kartusche (oder `?lang=en`) übersteuert sie.
 - **Dein eigener Himmel.** Das ZIP des *erweiterten Streaming-Verlaufs* ablegen: Heatmap Wochentag × Stunde, Monate, Nachtanteil, Serien. Oder mit eigener Spotify-App anmelden (PKCE, im Browser). Alles bleibt im `localStorage`.
 - **Mehr Quellen.** Dieselben Verlaufs-Kapitel gibt es mit der *Play Activity*-CSV von Apple Music, einem Last.fm-Export (CSV oder JSON von `user.getRecentTracks`) und der `watch-history.json` aus Google Takeout (nur YouTube-Music-Einträge). Die Quelle wird am Inhalt erkannt, nicht am Dateinamen. Die Leser liegen als reine Module in [`public/quellen/`](public/quellen/) um ein gemeinsames Eintragsformat (`t` in UTC, Künstler, Titel, optional Album und Hördauer, Quelle); Quellen ohne Hördauer zählen 3,5 Minuten pro Eintrag. Obergrenzen: 150 MB und 3 Mio. Zeilen, eingelesen in Portionen mit Fortschrittsanzeige. Nichts wird hochgeladen; die Testdateien sind erfunden.
@@ -36,6 +37,17 @@ Dann `http://127.0.0.1:8742/` öffnen. Die Demo nutzt den eingefrorenen Schnapps
 - **Die Datei enthält nur Aggregiertes:** Künstler-Kennungen und -Namen, Gewichte je Zeitraum (4 Wochen, 6 Monate, 1 Jahr), bis zu acht Genres je Künstler, eine gewichtete Genre-Liste, den Monat des Schnappschusses und einen frei getippten Anzeigenamen. Keine Hörzeitpunkte, keine Konto-Kennung, keine Links, keine Songs. Ein Test prüft die exportierten Felder gegen eine Zulassungsliste (`ERLAUBTE_FELDER` in [`public/austausch.js`](public/austausch.js)).
 - **Strenger Import:** Version, Typen, Größe (256 KB) und Anzahlen werden geprüft, unbekannte Felder fallen weg, Steuerzeichen und spitze Klammern werden entfernt, Namen erscheinen per `textContent` oder escaped. Die fremde Datei bleibt im Speicher; nur die geprüfte Kopie wird abgelegt, und nur mit „merken“ (und bei jedem Lesen erneut geprüft).
 - **Die Übereinstimmung** ([`public/vergleich.js`](public/vergleich.js)) ist der Mittelwert zweier Kosinus-Ähnlichkeiten, über Künstler- und über Genre-Gewichte; beide werden auch einzeln gezeigt. Künstler werden über die Kennung zugeordnet, ersatzweise über den normalisierten Namen. Listen: gemeinsam, nur A, nur B, Brücken (andere Künstler, gleiches Genre). Identische Himmel ergeben 100 %, disjunkte 0 %, und A und B zu vertauschen ändert nichts.
+
+## Einbetten
+
+`?embed=1` zeigt nur den driftenden Himmel: kein Rückblick, kein Armaturenbrett, keine Sternkarte, kein Scrollen, nur der Titel in der Ecke und ein Link *Ganz ansehen*. Ein Klick auf einen Stern öffnet die Vollseite in einem neuen Tab. Ein eigener Himmel aus diesem Browser wird hier nicht geladen, es ist immer der öffentliche Schnappschuss.
+
+```html
+<iframe src="https://stefanpaun.page/resonanz/?embed=1&lang=de" title="Resonanz – Himmelsatlas meiner Musik"
+  width="640" height="400" loading="lazy" referrerpolicy="no-referrer" style="border:0"></iframe>
+```
+
+Es braucht keine `allow`-Rechte (der Himmel nutzt weder Kamera noch Mikrofon noch Vollbild). GitHub Pages schickt keinen `X-Frame-Options`-Header, andere Seiten dürfen die Seite also einbetten; `?embed=0` oder ohne Parameter gibt die normale Seite.
 
 ## Schnappschuss erneuern (Besitzer)
 
