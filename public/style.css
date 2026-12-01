@@ -137,7 +137,8 @@ ul, ol { padding: 0; list-style: none; }
   font-size: 12px; letter-spacing: .04em; color: var(--text-3);
   transition: opacity .6s;
 }
-.hinweis.weg { opacity: 0; }
+.hinweis > span { transition: opacity .6s; }
+.hinweis.weg > span { opacity: 0; } /* der Knopf „Tastatur“ bleibt sichtbar */
 .nur-tastatur { display: none; }
 body.tastatur .nur-tastatur { display: block; }
 

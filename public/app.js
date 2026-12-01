@@ -650,6 +650,7 @@ function kapitelSpringen(richtung) {
   if (!abschnitte.length) return;
   const verhalten = ruhig.matches ? "auto" : "smooth";
   const ziel = Math.min(kapitelJetzt + richtung, abschnitte.length - 1);
+  kapitelJetzt = Math.max(ziel, -1); // sofort merken, damit schnelles J/K nicht während des Scrollens hängen bleibt
   if (ziel < 0) { scrollTo({ top: 0, behavior: verhalten }); return; }
   abschnitte[ziel].scrollIntoView({ behavior: verhalten, block: "start" });
 }
