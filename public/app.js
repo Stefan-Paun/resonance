@@ -2,7 +2,7 @@
 // Labels und Armaturenbrett sind HTML. Blick per Ziehen, Pfeiltasten oder Drift.
 import * as THREE from "three";
 import { WELTEN, welt } from "./welten.js";
-import { sterne, sternbilder, positionen, weltenZaehlung, galaxieRichtung, hash01, ZEITRAEUME, kuerzelFuer } from "./daten.js";
+import { sterne, sternbilder, positionen, weltenZaehlung, galaxieRichtung, hash01, ZEITRAEUME, kuerzelFuer, anzeigeModus, vollseiteUrl } from "./daten.js";
 import { kapitelBauen } from "./kapitel.js";
 import { karteOeffnen, karteSchliessen, karteOffen, karteElement } from "./karte.js";
 import { tx, sprache_, weltName } from "./texte.js";
@@ -15,6 +15,13 @@ const RADIUS = 100;
 const ruhig = matchMedia("(prefers-reduced-motion: reduce)");
 const $ = (s) => document.querySelector(s);
 const cv = $("#cv"), labelsEl = $("#labels"), status = $("#status");
+// Einbett-Modus (?embed=1): nur der driftende Himmel, ohne Rückblick, Armaturenbrett und Sternkarte (für iframes)
+const EINBETTEN = anzeigeModus(location.search).embed;
+if (EINBETTEN) {
+  document.body.classList.add("embed");
+  const link = $("#embed-link");
+  if (link) { link.href = vollseiteUrl(location.href); link.hidden = false; }
+}
 
 const zustand = {
   zeitraum: "1y", welt: null, hover: -1, gewaehlt: -1, fokus: null, dunkelZeigen: false, pan: false,
@@ -327,7 +334,7 @@ function labelsZeichnen() {
     }
     const lb = p ? labelBreite(liste[i].name) : 0;
     const links = p && p[0] + 12 + lb > w - 8; // am rechten Rand steht der Name links vom Stern
-    const sichtbar = p && p[1] > 20 && p[1] < h - 110 && p[0] > 6 && p[0] < w - 6 && (links ? p[0] - 12 - lb > 8 : true) && !inSperrzone(p[0], p[1]) && !inSperrzone(links ? p[0] - lb : p[0] + lb, p[1]);
+    const sichtbar = p && p[1] > 20 && p[1] < h - (EINBETTEN ? 36 : 110) && p[0] > 6 && p[0] < w - 6 && (links ? p[0] - 12 - lb > 8 : true) && !inSperrzone(p[0], p[1]) && !inSperrzone(links ? p[0] - lb : p[0] + lb, p[1]);
     const imFokus = zustand.fokus ? zustand.fokus.has(liste[i].id) : false;
     let zeigen = sichtbar && (istHover || imFokus || (gezeigt < zeigbar && zustand.groesse[i] > 0.12 && zustand.hellZiel[i] > 0.5));
     let ly = p ? p[1] : 0;
@@ -527,7 +534,7 @@ function tick() {
   rafId = requestAnimationFrame(tick);
   const dt = Math.min(uhr.getDelta(), 0.05);
   const t = uhr.elapsedTime;
-  if ((zustand.drift || zustand.pan) && !ruhig.matches) { zustand.zielYaw -= dt * (zustand.pan ? 0.05 : 0.012); }
+  if ((zustand.drift || zustand.pan || EINBETTEN) && !ruhig.matches) { zustand.zielYaw -= dt * (zustand.pan ? 0.05 : 0.012); }
   // träge Kamera: exponentielles Nachziehen
   const k = ruhig.matches ? 1 : 1 - Math.exp(-dt * 4.2);
   zustand.yaw += (zustand.zielYaw - zustand.yaw) * k;
@@ -567,6 +574,7 @@ function rangIn(z, id) { const i = zustand.snapshot.zeitraeume[z]?.kuenstler.ind
 function sternWaehlen(i) {
   const s = zustand.sterne[i];
   if (!s) return;
+  if (EINBETTEN) { window.open(vollseiteUrl(location.href), "_blank", "noopener"); return; } // eingebettet: Vollseite statt Karte
   zustand.gewaehlt = i;
   const p = zustand.pos[i];
   zustand.zielYaw = -Math.atan2(p[0], -p[2]); zustand.zielPitch = Math.asin(p[1]); zustand.drift = false; blickBegrenzen();
@@ -652,7 +660,7 @@ const WIRKUNG = {
   hilfe: () => hilfeOeffnen(),
 };
 addEventListener("keydown", (e) => {
-  if (e.defaultPrevented || document.querySelector("dialog[open]")) return; // offene Dialoge (Hilfe, eigener Himmel) gehen vor
+  if (EINBETTEN || e.defaultPrevented || document.querySelector("dialog[open]")) return; // offene Dialoge (Hilfe, eigener Himmel) gehen vor
   const w = kuerzelFuer({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, ziel: e.target });
   if (!w || !WIRKUNG[w]) return;
   e.preventDefault();
@@ -698,8 +706,7 @@ export function himmelAufbauen(snap, { verlauf = null, quelle = TU.quelleStandar
   zeitraumWaehlen("1y");
   document.body.classList.toggle("vergleich", !!vergleich);
   $("#legende").classList.toggle("vgl", !!vergleich);
-  const kapitel = kapitelBauen($("#rueckblick"), snap, liste, { verlauf, eigener, vergleich });
-  kapitelVerdrahten(kapitel);
+  if (!EINBETTEN) kapitelVerdrahten(kapitelBauen($("#rueckblick"), snap, liste, { verlauf, eigener, vergleich }));
   gebaut = true;
   if (!keinWebgl && !laeuftSchonTick) { laeuftSchonTick = true; tick(); }
 }
@@ -797,8 +804,8 @@ sprachePruefen();
 
 // ---------------------------------------------------------------- Start
 async function start() {
-  // Eigener Himmel (aus Konto oder Datei) hat Vorrang, sonst Stefans Schnappschuss
-  const eigen = await import("./eigener.js").catch((e) => { console.warn("eigener.js fehlt", e); return null; });
+  // Eigener Himmel (aus Konto oder Datei) hat Vorrang, sonst Stefans Schnappschuss; eingebettet immer der Schnappschuss
+  const eigen = EINBETTEN ? null : await import("./eigener.js").catch((e) => { console.warn("eigener.js fehlt", e); return null; });
   if (eigen && await eigen.start({ himmelAufbauen, statusMelden, vergleichStarten, vergleichBeenden, vergleichLaeuft, snapshot: () => zustand.original?.snap ?? null })) return;
   let snap;
   try {

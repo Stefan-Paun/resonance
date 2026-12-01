@@ -310,6 +310,22 @@ dialog.hilfe kbd { font-family: var(--mono); font-size: 12px; color: var(--text)
 .hilfe-fuss { margin-top: 14px; font-size: 12px; color: var(--text-3); }
 @media (hover: none) and (pointer: coarse) { .hilfe-knopf { display: none; } }
 
+/* ---------- Einbett-Modus (?embed=1): nur der Himmel, Titel klein, ein Link zur Vollseite */
+body.embed { overflow: hidden; min-height: 0; height: 100vh; }
+.embed .brett, .embed .hinweis, .embed .rueckblick, .embed .buehne, .embed .fluss, .embed .weiter,
+.embed .kartusche .unter, .embed .kartusche .meta, .embed .kart-zeile { display: none; }
+.embed .kartusche { left: 10px; top: 10px; padding: 7px 10px 6px; max-width: calc(100vw - 20px); }
+.embed .kartusche::after { inset: 2px; }
+.embed .kartusche h1 { font-size: 15px; }
+.embed .kartusche .status { margin-top: 6px; font-size: 11px; }
+.embed-link {
+  position: fixed; z-index: 3; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border: 1px solid var(--linie); background: rgba(7, 9, 20, .72);
+  color: var(--bernstein); text-decoration: none; font-size: 12px; letter-spacing: .02em;
+}
+.embed-link:hover { border-color: var(--bernstein); }
+.embed-link[hidden] { display: none; }
+
 /* ---------- Easing */
 :root { --ease: cubic-bezier(.16, 1, .3, 1); }
 

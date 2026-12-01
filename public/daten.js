@@ -232,3 +232,21 @@ export function kuerzelFuer(e) {
   const taste = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   return KUERZEL.find((k) => k.taste === taste)?.wirkung ?? null;
 }
+
+// ---------------------------------------------------------------- Anzeige-Modus (Einbetten)
+const AUS = new Set(["0", "false", "nein", "no", "off"]);
+/** Liest nur ?embed und ?lang aus der Adresse; alles andere wird ignoriert. embed=0/false schaltet ab. */
+export function anzeigeModus(search) {
+  let q;
+  try { q = new URLSearchParams(typeof search === "string" ? search : ""); } catch { q = new URLSearchParams(); }
+  const embed = q.has("embed") && !AUS.has(String(q.get("embed")).trim().toLowerCase());
+  const l = q.get("lang");
+  return { embed, lang: l === "de" || l === "en" ? l : null };
+}
+/** Adresse der Vollseite zu einer eingebetteten Seite: ohne ?embed und ohne Anker, ?lang bleibt. */
+export function vollseiteUrl(href) {
+  const u = new URL(href);
+  u.searchParams.delete("embed");
+  u.hash = "";
+  return u.toString();
+}

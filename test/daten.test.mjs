@@ -250,3 +250,43 @@ test("Tastaturhilfe: Dialog und Knopf stehen in index.html, app.js verdrahtet si
   assert.match(hilfe, /showModal\(\)/);
   assert.match(hilfe, /zuletztFokus/);
 });
+
+// ---------------------------------------------------------------- Einbett-Modus (#12)
+import { anzeigeModus, vollseiteUrl } from "../public/daten.js";
+
+test("anzeigeModus: embed und lang, sonst nichts", () => {
+  assert.deepEqual(anzeigeModus(""), { embed: false, lang: null });
+  assert.deepEqual(anzeigeModus("?embed=1"), { embed: true, lang: null });
+  assert.deepEqual(anzeigeModus("?embed"), { embed: true, lang: null });
+  assert.deepEqual(anzeigeModus("?embed=&lang=en"), { embed: true, lang: "en" });
+  assert.deepEqual(anzeigeModus("?lang=de&embed=1"), { embed: true, lang: "de" });
+  assert.deepEqual(anzeigeModus("?lang=fr"), { embed: false, lang: null });
+  for (const aus of ["0", "false", "FALSE", "no", "nein", "off"]) assert.equal(anzeigeModus("?embed=" + aus).embed, false, aus);
+  const m = anzeigeModus("?embed=1&stern=x&welt=pop&zeit=4w&foo=<b>");
+  assert.deepEqual(Object.keys(m).sort(), ["embed", "lang"], "unbekannte Schlüssel werden ignoriert");
+  assert.deepEqual(anzeigeModus(undefined), { embed: false, lang: null });
+  assert.deepEqual(anzeigeModus(null), { embed: false, lang: null });
+});
+
+test("vollseiteUrl: ohne embed und Anker, lang bleibt", () => {
+  assert.equal(vollseiteUrl("https://example.org/resonanz/?embed=1"), "https://example.org/resonanz/");
+  assert.equal(vollseiteUrl("https://example.org/resonanz/?embed=1&lang=en#k-welten"), "https://example.org/resonanz/?lang=en");
+  assert.equal(vollseiteUrl("http://127.0.0.1:8742/?lang=de&embed"), "http://127.0.0.1:8742/?lang=de");
+  assert.equal(vollseiteUrl("https://example.org/resonanz/"), "https://example.org/resonanz/");
+});
+
+test("Einbett-Modus: Link, CSS und app.js passen zusammen", () => {
+  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const link = html.match(/<a class="embed-link"[^>]*>/)?.[0];
+  assert.ok(link, "Link fehlt");
+  assert.match(link, /target="_blank"/);
+  assert.match(link, /rel="noopener"/);
+  assert.match(link, /\shidden[\s>]/);
+  const css = readFileSync(new URL("../public/style.css", import.meta.url), "utf8");
+  assert.match(css, /body\.embed\s*{[^}]*overflow:\s*hidden/);
+  for (const sel of [".brett", ".hinweis", ".rueckblick", ".fluss", ".weiter"]) assert.ok(css.includes(`.embed ${sel}`), sel);
+  const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.match(app, /anzeigeModus\(location\.search\)\.embed/);
+  assert.match(app, /if \(!EINBETTEN\) kapitelVerdrahten\(kapitelBauen/);
+  assert.match(app, /window\.open\(vollseiteUrl\(location\.href\), "_blank", "noopener"\)/);
+});
