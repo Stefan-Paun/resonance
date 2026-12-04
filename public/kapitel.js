@@ -146,7 +146,7 @@ export function wandelKapitel(sterne, T = tx().kapitel) {
     id: "wandel", titel: T.wandel.titel,
     text: T.wandel.text(fuerText(gewinner), fuerText(verlierer)),
     tabelle: w.map((x) => [`<i class="punkt" style="--w:${welt(x.id).farbe}"></i>${esc(weltName(welt(x.id)))}`,
-      `${Math.round(x.von)} %`, `${Math.round(x.nach)} %`, `<span class="${x.diff >= .5 ? "plus" : x.diff <= -.5 ? "minus" : ""}">${punkte(x.diff)}</span>`]),
+      `${Math.round(x.von)} %`, `${Math.round(x.nach)} %`, `<span${x.diff >= .5 ? ' class="plus"' : x.diff <= -.5 ? ' class="minus"' : ""}>${punkte(x.diff)}</span>`]),
     spalten: T.wandel.spalten,
     steuer: { ...steuer, blick: gewinner ? gewinner.id : null },
   };
