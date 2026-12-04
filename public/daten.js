@@ -235,3 +235,16 @@ export function weltenWandel(liste, von = "1y", nach = "4w") {
     .sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff) || x.rang - y.rang)
     .map(({ id, von: v, nach: n, diff }) => ({ id, von: v, nach: n, diff }));
 }
+
+// ---------------------------------------------------------------- Rundflug
+
+/**
+ * Zeitplan für den Rundflug: je Kapitel (in Reihenfolge) die Verweildauer in ms,
+ * min + msProZeichen × Textlänge, höchstens max. Kapitel ohne Text bekommen min.
+ */
+export function rundflugPlan(kapitel, { msProZeichen = 40, min = 4000, max = 12000 } = {}) {
+  return (kapitel || []).map((k, i) => {
+    const laenge = typeof k?.text === "string" ? k.text.trim().length : 0;
+    return { i, id: k?.id ?? null, ms: Math.max(min, Math.min(max, min + msProZeichen * laenge)) };
+  });
+}

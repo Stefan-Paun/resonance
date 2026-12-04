@@ -2,7 +2,7 @@
 // Labels und Armaturenbrett sind HTML. Blick per Ziehen, Pfeiltasten oder Drift.
 import * as THREE from "three";
 import { WELTEN, welt } from "./welten.js";
-import { sterne, sternbilder, positionen, weltenZaehlung, galaxieRichtung, hash01, ZEITRAEUME } from "./daten.js";
+import { sterne, sternbilder, positionen, weltenZaehlung, galaxieRichtung, hash01, ZEITRAEUME, rundflugPlan } from "./daten.js";
 import { kapitelBauen } from "./kapitel.js";
 import { karteOeffnen, karteSchliessen, karteOffen, karteElement } from "./karte.js";
 import { tx, sprache_, weltName } from "./texte.js";
@@ -566,6 +566,7 @@ function rangIn(z, id) { const i = zustand.snapshot.zeitraeume[z]?.kuenstler.ind
 function sternWaehlen(i) {
   const s = zustand.sterne[i];
   if (!s) return;
+  rundflug("stopp");
   zustand.gewaehlt = i;
   const p = zustand.pos[i];
   zustand.zielYaw = -Math.atan2(p[0], -p[2]); zustand.zielPitch = Math.asin(p[1]); zustand.drift = false; blickBegrenzen();
@@ -631,12 +632,60 @@ function kapitelVerdrahten(kapitel) {
   }, { threshold: [0, .25, .5, .75, 1] });
   abschnitte.forEach((a) => io.observe(a));
   scrollHinweis = () => { weiter.classList.toggle("weg", scrollY > 40 || aktiv >= 0); };
+  flugKapitel = {
+    liste: kapitel,
+    aktiv: () => aktiv,
+    zeigen: (i) => { setzen(i); abschnitte[i]?.scrollIntoView({ behavior: ruhig.matches ? "auto" : "smooth", block: "start" }); },
+  };
+}
+
+// ---------------------------------------------------------------- Rundflug (Kapitel nacheinander, ohne selbst zu scrollen)
+// Startet nur per Knopf, nie von selbst. Jede Eingabe (Zeigen, Mausrad, Taste, Sternkarte) hält ihn an.
+const flugKnopf = $("#flug");
+let flugKapitel = null; // aus kapitelVerdrahten: { liste, aktiv(), zeigen(i) }
+let flug = null;        // { plan, schritt, timer, vorher, vorherFehler }
+function flugSchritt() {
+  if (!flug) return;
+  const p = flug.plan[flug.schritt];
+  if (!p) { rundflug("stopp", { fertig: true }); return; }
+  flugKapitel.zeigen(p.i);
+  statusMelden(TU.flugStatus(p.i + 1, flug.plan.length));
+  flug.timer = setTimeout(() => { if (flug) { flug.schritt++; flugSchritt(); } }, p.ms);
+}
+/** rundflug("start") zeigt die Kapitel ab dem aktuellen (oder dem ersten), rundflug("stopp") hält an. */
+export function rundflug(was, { fertig = false } = {}) {
+  if (was === "start") {
+    if (flug || !flugKapitel || !flugKapitel.liste.length) return false;
+    if (karteOffen()) karteSchliessen();
+    const plan = rundflugPlan(flugKapitel.liste), jetzt = flugKapitel.aktiv();
+    flug = { plan, schritt: jetzt >= 0 && jetzt < plan.length - 1 ? jetzt : 0, timer: 0, vorher: status.textContent, vorherFehler: status.classList.contains("fehler") };
+    flugKnopf?.setAttribute("aria-pressed", "true");
+    flugSchritt();
+    return true;
+  }
+  if (!flug) return false;
+  clearTimeout(flug.timer);
+  const { vorher, vorherFehler } = flug;
+  flug = null;
+  flugKnopf?.setAttribute("aria-pressed", "false");
+  if (fertig) statusMelden(TU.flugEnde); else statusMelden(vorher, vorherFehler);
+  return true;
+}
+if (flugKnopf) {
+  flugKnopf.title = TU.flugTitel;
+  flugKnopf.addEventListener("click", () => { if (flug) rundflug("stopp"); else rundflug("start"); });
+  const amKnopf = (e) => e.target instanceof Element && !!e.target.closest("#flug");
+  const anhalten = (e) => { if (flug && !amKnopf(e)) rundflug("stopp"); };
+  addEventListener("pointerdown", anhalten, { capture: true, passive: true });
+  addEventListener("wheel", anhalten, { capture: true, passive: true });
+  addEventListener("keydown", (e) => { if (flug && !(amKnopf(e) && (e.key === "Enter" || e.key === " "))) rundflug("stopp"); }, { capture: true });
 }
 
 // ---------------------------------------------------------------- Aufbau und Abbau
 let gebaut = false;
 function himmelAbbauen() {
   if (!gebaut) return;
+  rundflug("stopp"); flugKapitel = null;
   karteSchliessen();
   for (const o of [sternPunkte, sternbildLinien, ...haze]) { if (!o) continue; szene.remove(o); o.geometry?.dispose?.(); o.material?.map?.dispose?.(); o.material?.dispose?.(); }
   sternPunkte = sternbildLinien = sternGeo = sternMat = null; haze = [];

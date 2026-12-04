@@ -236,3 +236,32 @@ test("Wandel: Mini-Schnappschuss ohne 4w-Daten wirft nicht und liefert nichts", 
   // unbekannte Welt zählt als Streulicht
   assert.equal(weltenAnteile([stern("q", "gibtsnicht", { "1y": 1 })], "1y").find((w) => w.id === "streulicht").anteil, 100);
 });
+
+// ---------------------------------------------------------------- Rundflug (#8)
+import { rundflugPlan } from "../public/daten.js";
+
+test("Rundflug-Plan: Reihenfolge bleibt, Dauer wächst mit dem Text, Grenzen halten", () => {
+  const plan = rundflugPlan([{ id: "a", text: "x".repeat(10) }, { id: "b", text: "x".repeat(50) }, { id: "c", text: "x".repeat(5000) }]);
+  assert.deepEqual(plan.map((p) => [p.i, p.id]), [[0, "a"], [1, "b"], [2, "c"]]);
+  assert.equal(plan[0].ms, 4000 + 400);
+  assert.equal(plan[1].ms, 4000 + 2000);
+  assert.equal(plan[2].ms, 12000);
+  const eng = rundflugPlan([{ id: "a", text: "abc" }], { msProZeichen: 1000, min: 500, max: 2000 });
+  assert.equal(eng[0].ms, 2000);
+});
+
+test("Rundflug-Plan: leere Liste, Kapitel ohne Text, Unsinn", () => {
+  assert.deepEqual(rundflugPlan([]), []);
+  assert.deepEqual(rundflugPlan(undefined), []);
+  const p = rundflugPlan([{ id: "x" }, { id: "y", text: "   " }, null, { id: "z", text: 42 }]);
+  assert.deepEqual(p.map((x) => x.ms), [4000, 4000, 4000, 4000]);
+  assert.equal(p[2].id, null);
+});
+
+test("Rundflug-Plan mit echten Kapiteln: jedes Kapitel zwischen 4 und 12 Sekunden", async () => {
+  const { kapitelBauen } = await import("../public/kapitel.js");
+  const k = kapitelBauen({ innerHTML: "" }, snap, sterne(snap), {});
+  const plan = rundflugPlan(k);
+  assert.equal(plan.length, k.length);
+  assert.ok(plan.every((p) => p.ms >= 4000 && p.ms <= 12000));
+});

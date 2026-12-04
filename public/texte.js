@@ -55,6 +55,8 @@ const DE = {
     markeEigen: " · dein Himmel", markeVerlauf: " · dein Verlauf", andereSprache: "EN", andereSpracheTitel: "Switch to English",
     keinWebgl: "Dein Browser kann den bewegten Himmel gerade nicht zeichnen (kein WebGL). Der Rückblick unten funktioniert trotzdem.",
     ladefehler: (m) => `Der Schnappschuss ließ sich nicht laden (${m}). Seite neu laden hilft meistens.`,
+    flug: "Rundflug", flugTitel: "Kapitel nacheinander zeigen; jede Eingabe hält an",
+    flugStatus: (i, n) => `Rundflug: Kapitel ${i} von ${n}`, flugEnde: "Rundflug beendet.",
   },
   kapitel: {
     welten: { titel: "Acht Welten, ein Himmel.", spalten: ["Welt", "Sterne"],
@@ -196,6 +198,8 @@ const EN = {
     markeEigen: " · your sky", markeVerlauf: " · your history", andereSprache: "DE", andereSpracheTitel: "Auf Deutsch umschalten",
     keinWebgl: "Your browser can't draw the moving sky right now (no WebGL). The review below still works.",
     ladefehler: (m) => `The snapshot could not be loaded (${m}). Reloading usually helps.`,
+    flug: "Guided tour", flugTitel: "Show the chapters one after another; any input stops it",
+    flugStatus: (i, n) => `Guided tour: chapter ${i} of ${n}`, flugEnde: "Guided tour finished.",
   },
   kapitel: {
     welten: { titel: "Eight worlds, one sky.", spalten: ["World", "Stars"],

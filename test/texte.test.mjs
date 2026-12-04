@@ -66,6 +66,7 @@ const BEISPIELE = {
   "kapitel.comebacks.text": [comebacks],
   "kapitel.comebacks.tage": [181],
   "ui.ladefehler": ["404"],
+  "ui.flugStatus": [2, 9],
   "karte.nurAnzahl": [3],
   "eigener.verlaufStand": [verlauf],
   "eigener.zipFertig": [verlauf],
