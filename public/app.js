@@ -576,6 +576,8 @@ function sternPerId(id) { const i = zustand.sterne.findIndex((s) => s.id === id)
 
 // ---------------------------------------------------------------- Kapitel (Scroll steuert den Himmel)
 let kapitelIO = null, scrollHinweis = null;
+let suchZeitraum = null; // von der Suche gewählter Zeitraum, der den Rücksprung an den Himmel überdauert
+let ioStillBis = 0;      // während eines Rundflug-Scrolls springt der Himmel nicht durch die Zwischenkapitel
 addEventListener("scroll", () => { if (scrollHinweis) scrollHinweis(); }, { passive: true });
 function blickAuf(weltId) {
   const r = galaxieRichtung(weltId);
@@ -585,7 +587,7 @@ function blickAuf(weltId) {
 function kapitelAnwenden(k) {
   if (!k) { // zurück am Himmel: freier Blick
     zustand.fokus = null; zustand.dunkelZeigen = false; zustand.pan = false;
-    weltWaehlen(null); zeitraumWaehlen("1y"); zieleSetzen();
+    weltWaehlen(null); zeitraumWaehlen(suchZeitraum || "1y"); suchZeitraum = null; zieleSetzen();
     return;
   }
   const st = k.steuer;
@@ -619,6 +621,7 @@ function kapitelVerdrahten(kapitel) {
   };
   if (kapitelIO) kapitelIO.disconnect();
   const io = kapitelIO = new IntersectionObserver((eintraege) => {
+    if (performance.now() < ioStillBis) return;
     // das Kapitel, das die Bildmitte schneidet, gewinnt
     let best = -1, bestR = 0;
     for (const a of abschnitte) {
@@ -635,7 +638,12 @@ function kapitelVerdrahten(kapitel) {
   flugKapitel = {
     liste: kapitel,
     aktiv: () => aktiv,
-    zeigen: (i) => { setzen(i); abschnitte[i]?.scrollIntoView({ behavior: ruhig.matches ? "auto" : "smooth", block: "start" }); },
+    zeigen: (i) => {
+      setzen(i);
+      ioStillBis = performance.now() + 1500;
+      addEventListener("scrollend", () => { ioStillBis = 0; }, { once: true });
+      abschnitte[i]?.scrollIntoView({ behavior: ruhig.matches ? "auto" : "smooth", block: "start" });
+    },
   };
 }
 
@@ -649,7 +657,8 @@ function flugSchritt() {
   const p = flug.plan[flug.schritt];
   if (!p) { rundflug("stopp", { fertig: true }); return; }
   flugKapitel.zeigen(p.i);
-  statusMelden(TU.flugStatus(p.i + 1, flug.plan.length));
+  flug.meldung = TU.flugStatus(p.i + 1, flug.plan.length);
+  statusMelden(flug.meldung);
   flug.timer = setTimeout(() => { if (flug) { flug.schritt++; flugSchritt(); } }, p.ms);
 }
 /** rundflug("start") zeigt die Kapitel ab dem aktuellen (oder dem ersten), rundflug("stopp") hält an. */
@@ -665,10 +674,14 @@ export function rundflug(was, { fertig = false } = {}) {
   }
   if (!flug) return false;
   clearTimeout(flug.timer);
-  const { vorher, vorherFehler } = flug;
-  flug = null;
+  const { vorher, vorherFehler, meldung } = flug;
+  flug = null; ioStillBis = 0;
   flugKnopf?.setAttribute("aria-pressed", "false");
-  if (fertig) statusMelden(TU.flugEnde); else statusMelden(vorher, vorherFehler);
+  if (status.textContent !== meldung) return true; // jemand anderes hat inzwischen etwas gemeldet
+  if (fertig) {
+    statusMelden(TU.flugEnde);
+    setTimeout(() => { if (!flug && status.textContent === TU.flugEnde) statusMelden(vorher, vorherFehler); }, 5000);
+  } else statusMelden(vorher, vorherFehler);
   return true;
 }
 if (flugKnopf) {
@@ -726,7 +739,11 @@ function sucheWaehlen(i) {
   if (!st) return;
   if (zustand.vergleich && !vergleichSichtbar(st.id)) vergleichModus("beide");
   if (zustand.welt && st.welt !== zustand.welt) weltWaehlen(null);
-  if (!(st.je?.[zustand.zeitraum] > 0)) zeitraumWaehlen(ZEITRAEUME.find((z) => st.je?.[z] > 0) || "1y");
+  if (!(st.je?.[zustand.zeitraum] > 0)) {
+    const z = ZEITRAEUME.find((x) => st.je?.[x] > 0) || "1y";
+    zeitraumWaehlen(z);
+    if (flugKapitel && flugKapitel.aktiv() >= 0) suchZeitraum = z; // sternPerId scrollt nach oben, das setzt sonst 1 J
+  }
   sucheFeld.value = st.name;
   sucheSchliessen();
   sucheZahl.textContent = "";
@@ -735,7 +752,6 @@ function sucheWaehlen(i) {
 if (sucheFeld && sucheListe) {
   sucheFeld.placeholder = TU.suchePlatzhalter;
   sucheFeld.addEventListener("input", sucheZeigen);
-  sucheFeld.addEventListener("focus", () => { if (sucheFeld.value.trim()) sucheZeigen(); });
   sucheFeld.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== sucheFeld) sucheSchliessen(); }, 0));
   sucheFeld.addEventListener("keydown", (e) => {
     const n = sucheTreffer.length;

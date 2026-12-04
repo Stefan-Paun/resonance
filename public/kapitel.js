@@ -38,7 +38,7 @@ export function kapitelBauen(main, snapshot, sterne, { verlauf = null, eigener =
       spalten: T.gerade.spalten,
       steuer: { zeitraum: "4w", welt: aufWelten.length === 1 ? aufWelten[0] : null, fokus: auf.map((a) => a.id), blick: aufWelten.length === 1 ? aufWelten[0] : null },
     },
-    wandel,
+    ...(wandel ? [wandel] : []),
     {
       id: "dauerbrenner", titel: T.dauerbrenner.titel,
       text: db.length ? T.dauerbrenner.text(db) : T.dauerbrenner.leer,
@@ -133,9 +133,11 @@ const punkte = (d) => { const r = Math.round(d); return r > 0 ? `+${r}` : r < 0 
 /**
  * Kapitel „Dein Wandel“: welche Hörwelt in den letzten vier Wochen gegenüber dem Jahr gewachsen oder geschrumpft ist.
  * Bei weniger als zwei Welten oder weniger als WANDEL_SCHWELLE Punkten Verschiebung nur ein Leertext, ohne Tabelle.
+ * Fehlen einem der beiden Zeiträume die Daten ganz (z. B. eigene Datei ohne 4w), fällt das Kapitel weg (null).
  */
 export function wandelKapitel(sterne, T = tx().kapitel) {
   const w = weltenWandel(sterne, "1y", "4w");
+  if (!w.length) return null;
   const groesste = w.length ? Math.abs(w[0].diff) : 0;
   const steuer = { zeitraum: "4w", welt: null, fokus: null, blick: null };
   if (w.length < 2 || groesste < WANDEL_SCHWELLE) return { id: "wandel", titel: T.wandel.titel, text: T.wandel.leer, steuer: { ...steuer, pan: true } };

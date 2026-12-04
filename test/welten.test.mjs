@@ -140,15 +140,20 @@ test("Englische Kapitel: Titel und Texte übersetzt, Länder per Intl", () => {
 
 import { wandelKapitel, WANDEL_SCHWELLE } from "../public/kapitel.js";
 
-test("Kapitel Wandel: steht nach „Gerade“, mit leerem Schnappschuss nur Leertext", () => {
+test("Kapitel Wandel: leerer Schnappschuss oder fehlender Zeitraum lässt das Kapitel weg", () => {
   const leer = { erstellt: "2026-11-01T00:00:00Z", kuenstler: {}, zeitraeume: { "4w": { kuenstler: [], songs: [] }, "6m": { kuenstler: [], songs: [] }, "1y": { kuenstler: [], songs: [] } }, zuletzt: [] };
   const main = { innerHTML: "" };
   const kapitel = kapitelBauen(main, leer, sterneAus(leer), {});
-  const k = kapitel.find((x) => x.id === "wandel");
-  assert.ok(k, "Kapitel wandel fehlt");
+  assert.ok(!kapitel.some((x) => x.id === "wandel"));
+  const ohne4w = { erstellt: "2026-11-01T00:00:00Z", kuenstler: { a: { name: "A", tags: ["pop"] }, b: { name: "B", tags: ["rap"] } },
+    zeitraeume: { "6m": { kuenstler: ["a"], songs: [] }, "1y": { kuenstler: ["a", "b"], songs: [] } }, zuletzt: [] };
+  assert.ok(!kapitelBauen({ innerHTML: "" }, ohne4w, sterneAus(ohne4w), {}).some((x) => x.id === "wandel"));
+});
+
+test("Kapitel Wandel: steht direkt nach „Gerade“", () => {
+  const snap = JSON.parse(readFileSync(new URL("../data/snapshot.json", import.meta.url), "utf8"));
+  const kapitel = kapitelBauen({ innerHTML: "" }, snap, sterneAus(snap), {});
   assert.equal(kapitel.findIndex((x) => x.id === "wandel"), kapitel.findIndex((x) => x.id === "gerade") + 1);
-  assert.ok(!k.tabelle, "ohne Daten keine Zahlen");
-  assert.equal(k.text, tx().kapitel.wandel.leer);
 });
 
 test("Kapitel Wandel: echte Daten zeigen Tabelle mit Vorzeichen, Blick auf die Gewinner-Welt", () => {
