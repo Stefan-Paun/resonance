@@ -2,7 +2,7 @@
 // Labels und Armaturenbrett sind HTML. Blick per Ziehen, Pfeiltasten oder Drift.
 import * as THREE from "three";
 import { WELTEN, welt } from "./welten.js";
-import { sterne, sternbilder, positionen, weltenZaehlung, galaxieRichtung, hash01, ZEITRAEUME, rundflugPlan } from "./daten.js";
+import { sterne, sternbilder, positionen, weltenZaehlung, galaxieRichtung, hash01, ZEITRAEUME, rundflugPlan, sternSuche } from "./daten.js";
 import { kapitelBauen } from "./kapitel.js";
 import { karteOeffnen, karteSchliessen, karteOffen, karteElement } from "./karte.js";
 import { tx, sprache_, weltName } from "./texte.js";
@@ -679,6 +679,86 @@ if (flugKnopf) {
   addEventListener("pointerdown", anhalten, { capture: true, passive: true });
   addEventListener("wheel", anhalten, { capture: true, passive: true });
   addEventListener("keydown", (e) => { if (flug && !(amKnopf(e) && (e.key === "Enter" || e.key === " "))) rundflug("stopp"); }, { capture: true });
+}
+
+// ---------------------------------------------------------------- Sternsuche (Combobox in der Kartusche)
+// Namen können aus fremden Dateien stammen: nur per textContent in die Liste.
+const sucheFeld = $("#suche-feld"), sucheListe = $("#suche-liste"), sucheZahl = $("#suche-zahl");
+let sucheTreffer = [], sucheAktiv = -1;
+/** Leuchtet der Stern gerade nicht (anderer Zeitraum, andere Welt, im Vergleich die andere Seite)? */
+function sternVerborgen(s) {
+  return !(s.je?.[zustand.zeitraum] > 0) || (!!zustand.welt && s.welt !== zustand.welt) || (!!zustand.vergleich && !vergleichSichtbar(s.id));
+}
+function sucheSchliessen() {
+  sucheListe.hidden = true; sucheListe.textContent = ""; sucheTreffer = []; sucheAktiv = -1;
+  sucheFeld.setAttribute("aria-expanded", "false"); sucheFeld.removeAttribute("aria-activedescendant");
+}
+function sucheMarkieren(i) {
+  sucheAktiv = i;
+  [...sucheListe.children].forEach((li, j) => li.setAttribute("aria-selected", String(j === i)));
+  if (i >= 0 && sucheListe.children[i]) { sucheFeld.setAttribute("aria-activedescendant", sucheListe.children[i].id); sucheListe.children[i].scrollIntoView?.({ block: "nearest" }); }
+  else sucheFeld.removeAttribute("aria-activedescendant");
+}
+function sucheZeigen() {
+  const text = sucheFeld.value;
+  if (!text.trim()) { sucheSchliessen(); sucheZahl.textContent = ""; return; }
+  sucheTreffer = sternSuche(zustand.sterne, text, 6);
+  sucheListe.textContent = "";
+  if (!sucheTreffer.length) {
+    const li = document.createElement("li"); li.className = "leer"; li.setAttribute("role", "option"); li.setAttribute("aria-disabled", "true"); li.id = "suche-o-leer";
+    li.textContent = TU.sucheKeine; sucheListe.appendChild(li);
+  }
+  sucheTreffer.forEach((st, i) => {
+    const li = document.createElement("li");
+    li.id = `suche-o-${i}`; li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false"); li.dataset.i = i;
+    const punkt = document.createElement("i"); punkt.className = "punkt"; punkt.setAttribute("aria-hidden", "true"); punkt.style.setProperty("--w", welt(st.welt).farbe);
+    const name = document.createElement("span"); name.textContent = st.name;
+    const info = document.createElement("small"); info.textContent = sternVerborgen(st) ? `${weltName(welt(st.welt))} · ${TU.sucheVerborgen}` : weltName(welt(st.welt));
+    li.append(punkt, name, info); sucheListe.appendChild(li);
+  });
+  sucheListe.hidden = false; sucheFeld.setAttribute("aria-expanded", "true");
+  sucheMarkieren(sucheTreffer.length ? 0 : -1);
+  sucheZahl.textContent = sucheTreffer.length ? TU.sucheTreffer(sucheTreffer.length) : TU.sucheKeine;
+}
+/** Wählt einen Treffer: ausgeblendete Sterne lösen erst den Filter, dann fliegt der Blick hin und die Karte geht auf. */
+function sucheWaehlen(i) {
+  const st = sucheTreffer[i];
+  if (!st) return;
+  if (zustand.vergleich && !vergleichSichtbar(st.id)) vergleichModus("beide");
+  if (zustand.welt && st.welt !== zustand.welt) weltWaehlen(null);
+  if (!(st.je?.[zustand.zeitraum] > 0)) zeitraumWaehlen(ZEITRAEUME.find((z) => st.je?.[z] > 0) || "1y");
+  sucheFeld.value = st.name;
+  sucheSchliessen();
+  sucheZahl.textContent = "";
+  sternPerId(st.id);
+}
+if (sucheFeld && sucheListe) {
+  sucheFeld.placeholder = TU.suchePlatzhalter;
+  sucheFeld.addEventListener("input", sucheZeigen);
+  sucheFeld.addEventListener("focus", () => { if (sucheFeld.value.trim()) sucheZeigen(); });
+  sucheFeld.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== sucheFeld) sucheSchliessen(); }, 0));
+  sucheFeld.addEventListener("keydown", (e) => {
+    const n = sucheTreffer.length;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (sucheListe.hidden) { sucheZeigen(); return; }
+      if (n) sucheMarkieren(e.key === "ArrowDown" ? (sucheAktiv + 1) % n : (sucheAktiv - 1 + n) % n);
+    } else if (e.key === "Enter") {
+      if (n) { e.preventDefault(); sucheWaehlen(sucheAktiv >= 0 ? sucheAktiv : 0); }
+    } else if (e.key === "Escape") {
+      e.stopPropagation();
+      if (!sucheListe.hidden) sucheSchliessen(); else { sucheFeld.value = ""; sucheFeld.blur(); }
+    }
+  });
+  // Klick in die Liste darf den Fokus nicht vorher wegnehmen (sonst schließt blur die Liste)
+  sucheListe.addEventListener("pointerdown", (e) => e.preventDefault());
+  sucheListe.addEventListener("click", (e) => { const li = e.target.closest("li[data-i]"); if (li) sucheWaehlen(+li.dataset.i); });
+  addEventListener("keydown", (e) => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    const t = e.target;
+    if (t instanceof Element && (t.closest("input, textarea, select, [contenteditable]:not([contenteditable=\"false\"])"))) return;
+    e.preventDefault(); sucheFeld.focus(); sucheFeld.select();
+  });
 }
 
 // ---------------------------------------------------------------- Aufbau und Abbau

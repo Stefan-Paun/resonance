@@ -265,3 +265,48 @@ test("Rundflug-Plan mit echten Kapiteln: jedes Kapitel zwischen 4 und 12 Sekunde
   assert.equal(plan.length, k.length);
   assert.ok(plan.every((p) => p.ms >= 4000 && p.ms <= 12000));
 });
+
+// ---------------------------------------------------------------- Sternsuche (#9)
+import { sternSuche, suchForm } from "../public/daten.js";
+
+const kandidaten = [
+  { id: "1", name: "Beyoncé", gewicht: 0.4 },
+  { id: "2", name: "Die Ärzte", gewicht: 0.3 },
+  { id: "3", name: "Rebel Yell (Live)", gewicht: 0.9 },
+  { id: "4", name: "Ebene Zwei", gewicht: 0.1 },
+  { id: "5", name: "AC/DC", gewicht: 0.2 },
+  { id: "6", name: "Back\\Slash", gewicht: 0.05 },
+];
+const ids = (l) => l.map((s) => s.id);
+
+test("Sternsuche: Akzente und Groß-/Kleinschreibung zählen nicht", () => {
+  assert.deepEqual(ids(sternSuche(kandidaten, "beyonce")), ["1"]);
+  assert.deepEqual(ids(sternSuche(kandidaten, "BEYONCÉ")), ["1"]);
+  assert.deepEqual(ids(sternSuche(kandidaten, "arzte")), ["2"]);
+  assert.deepEqual(ids(sternSuche(kandidaten, "e")).sort(), ["1", "2", "3", "4"].sort());
+});
+
+test("Sternsuche: Namensanfang vor Wortanfang vor Teiltreffer, dann Gewicht", () => {
+  // „eb“: Ebene (Anfang) vor Rebel (Teil), obwohl Rebel heller ist
+  assert.deepEqual(ids(sternSuche(kandidaten, "eb")), ["4", "3"]);
+  // Wortanfang im zweiten Wort
+  assert.deepEqual(ids(sternSuche(kandidaten, "zw")), ["4"]);
+  assert.deepEqual(ids(sternSuche(kandidaten, "y")), ["3", "1"]); // Wortanfang „Yell“ vor Teil „Beyoncé“
+});
+
+test("Sternsuche: max, leere Eingabe, Leerzeichen", () => {
+  assert.equal(sternSuche(kandidaten, "e", 2).length, 2);
+  assert.deepEqual(sternSuche(kandidaten, ""), []);
+  assert.deepEqual(sternSuche(kandidaten, "   "), []);
+  assert.deepEqual(sternSuche(kandidaten, undefined), []);
+  assert.deepEqual(sternSuche(undefined, "a"), []);
+  assert.equal(sternSuche(sterne(snap), "a").length, 6);
+});
+
+test("Sternsuche: Sonderzeichen brechen nichts (kein RegExp aus der Eingabe)", () => {
+  for (const q of ["(", ")", "\\", "[", "*", ".*", "?", "+", "$^", "|"]) assert.deepEqual(sternSuche(kandidaten, q), [], q);
+  assert.deepEqual(ids(sternSuche(kandidaten, "ac/dc")), ["5"]);
+  assert.deepEqual(ids(sternSuche(kandidaten, "back\\sl")), ["6"]);
+  assert.deepEqual(ids(sternSuche(kandidaten, "yell (")), ["3"]);
+  assert.equal(suchForm("  Mötley  Crüe!! "), "motley crue");
+});

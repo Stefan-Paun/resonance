@@ -57,6 +57,8 @@ const DE = {
     ladefehler: (m) => `Der Schnappschuss ließ sich nicht laden (${m}). Seite neu laden hilft meistens.`,
     flug: "Rundflug", flugTitel: "Kapitel nacheinander zeigen; jede Eingabe hält an",
     flugStatus: (i, n) => `Rundflug: Kapitel ${i} von ${n}`, flugEnde: "Rundflug beendet.",
+    sucheLabel: "Stern suchen", suchePlatzhalter: "Stern suchen …  ( / )", sucheListe: "Treffer", sucheKeine: "Keine Treffer",
+    sucheTreffer: (n) => `${zahl(n)} ${plural(n, "Treffer", "Treffer")}, Pfeiltasten wählen, Enter fliegt hin`, sucheVerborgen: "ausgeblendet",
   },
   kapitel: {
     welten: { titel: "Acht Welten, ein Himmel.", spalten: ["Welt", "Sterne"],
@@ -200,6 +202,8 @@ const EN = {
     ladefehler: (m) => `The snapshot could not be loaded (${m}). Reloading usually helps.`,
     flug: "Guided tour", flugTitel: "Show the chapters one after another; any input stops it",
     flugStatus: (i, n) => `Guided tour: chapter ${i} of ${n}`, flugEnde: "Guided tour finished.",
+    sucheLabel: "Find a star", suchePlatzhalter: "Find a star …  ( / )", sucheListe: "Matches", sucheKeine: "No matches",
+    sucheTreffer: (n) => `${zahl(n)} ${plural(n, "match", "matches")}, arrow keys choose, Enter flies there`, sucheVerborgen: "hidden",
   },
   kapitel: {
     welten: { titel: "Eight worlds, one sky.", spalten: ["World", "Stars"],

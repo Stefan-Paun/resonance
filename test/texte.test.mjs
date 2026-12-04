@@ -67,6 +67,7 @@ const BEISPIELE = {
   "kapitel.comebacks.tage": [181],
   "ui.ladefehler": ["404"],
   "ui.flugStatus": [2, 9],
+  "ui.sucheTreffer": [3],
   "karte.nurAnzahl": [3],
   "eigener.verlaufStand": [verlauf],
   "eigener.zipFertig": [verlauf],
@@ -77,6 +78,7 @@ const BEISPIELE = {
 };
 // Zusätzliche Fälle, damit auch die anderen Zweige der Satzbauer laufen.
 const ZUSAETZE = [
+  ["ui.sucheTreffer", [1]],
   ["kapitel.wandel.text", [{ name: "Rap", von: 20, nach: 31, punkte: "+11" }, null]],
   ["kapitel.wandel.text", [null, { name: "Pop", von: 30, nach: 22, punkte: "\u22128" }]],
   ["kapitel.gerade.text", [[{ name: "A", jahr: 90, jetzt: 3 }]]],

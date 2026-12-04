@@ -248,3 +248,29 @@ export function rundflugPlan(kapitel, { msProZeichen = 40, min = 4000, max = 120
     return { i, id: k?.id ?? null, ms: Math.max(min, Math.min(max, min + msProZeichen * laenge)) };
   });
 }
+
+// ---------------------------------------------------------------- Sternsuche
+
+/** Für die Suche vereinheitlicht: ohne Akzente, klein, Sonderzeichen werden zu Leerzeichen. Kein RegExp aus Eingaben. */
+export function suchForm(text) {
+  return String(text ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+/**
+ * Sterne per Namen finden: Treffer am Namensanfang vor Treffern am Wortanfang vor Teiltreffern,
+ * innerhalb davon das größere Gewicht zuerst. Leere Eingabe (oder nur Zeichen ohne Buchstaben) gibt [].
+ */
+export function sternSuche(liste, text, max = 6) {
+  const q = suchForm(text);
+  if (!q) return [];
+  const treffer = [];
+  for (const s of liste || []) {
+    const n = suchForm(s?.name);
+    if (!n) continue;
+    const stufe = n.startsWith(q) ? 0 : (" " + n).includes(" " + q) ? 1 : n.includes(q) ? 2 : -1;
+    if (stufe >= 0) treffer.push({ s, stufe });
+  }
+  treffer.sort((a, b) => a.stufe - b.stufe || (b.s.gewicht || 0) - (a.s.gewicht || 0));
+  return treffer.slice(0, Math.max(0, max)).map((t) => t.s);
+}
