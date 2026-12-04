@@ -176,6 +176,8 @@ body.tastatur .nur-tastatur { display: block; }
 .mess tr:last-child td { border-bottom-color: var(--linie); }
 .mess .zahl { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--rot); font-size: 13px; padding-left: 14px; white-space: nowrap; }
 .mess th.zahl { color: var(--text-3); font-family: var(--schrift); }
+.mess .plus { color: var(--bernstein); }
+.mess .minus { color: var(--text-3); }
 .jahre { display: flex; align-items: flex-end; gap: 2px; height: 118px; margin-top: 18px; padding: 14px 0 16px; border-top: 1px solid var(--linie); }
 .jahr { position: relative; flex: 1 1 0; display: grid; grid-template-rows: 1fr auto; align-items: end; height: 100%; min-width: 0; }
 .jahr i { display: block; height: calc(var(--h) * 60px); background: var(--tinte); min-height: 0; justify-self: stretch; opacity: .9; }

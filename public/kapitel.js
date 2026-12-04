@@ -1,6 +1,6 @@
 // Rückblick-Kapitel: Text und Messwerte aus dem Schnappschuss, beim Scrollen steuert jedes Kapitel den Himmel.
 import { welt } from "./welten.js";
-import { aufsteiger, verblasst, dauerbrenner, laender, jahrgaenge, zuletzt, weltenZaehlung, dauerText } from "./daten.js";
+import { aufsteiger, verblasst, dauerbrenner, laender, jahrgaenge, zuletzt, weltenZaehlung, weltenWandel, dauerText } from "./daten.js";
 import { tx, weltName, landName, kalendertagKurz } from "./texte.js";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -21,6 +21,7 @@ export function kapitelBauen(main, snapshot, sterne, { verlauf = null, eigener =
   const maxJahr = Math.max(...jg.jahre.map((j) => j.anzahl), 1);
   const groesste = [...zaehlung].sort((a, b) => b.anzahl - a.anzahl)[0] || welt("streulicht");
   const anteil = sterne.length ? Math.round(groesste.anzahl / sterne.length * 100) : 0;
+  const wandel = wandelKapitel(sterne, T);
 
   const kapitel = [
     {
@@ -37,6 +38,7 @@ export function kapitelBauen(main, snapshot, sterne, { verlauf = null, eigener =
       spalten: T.gerade.spalten,
       steuer: { zeitraum: "4w", welt: aufWelten.length === 1 ? aufWelten[0] : null, fokus: auf.map((a) => a.id), blick: aufWelten.length === 1 ? aufWelten[0] : null },
     },
+    wandel,
     {
       id: "dauerbrenner", titel: T.dauerbrenner.titel,
       text: db.length ? T.dauerbrenner.text(db) : T.dauerbrenner.leer,
@@ -121,6 +123,33 @@ export function kapitelBauen(main, snapshot, sterne, { verlauf = null, eigener =
     </section>`).join("");
 
   return kapitel;
+}
+
+// ---------------------------------------------------------------- Wandel (Welt-Anteile 1 Jahr gegen 4 Wochen)
+/** Ab so vielen Prozentpunkten Verschiebung lohnt sich das Kapitel mit Zahlen. */
+export const WANDEL_SCHWELLE = 2;
+const punkte = (d) => { const r = Math.round(d); return r > 0 ? `+${r}` : r < 0 ? `\u2212${-r}` : "\u00b10"; };
+
+/**
+ * Kapitel „Dein Wandel“: welche Hörwelt in den letzten vier Wochen gegenüber dem Jahr gewachsen oder geschrumpft ist.
+ * Bei weniger als zwei Welten oder weniger als WANDEL_SCHWELLE Punkten Verschiebung nur ein Leertext, ohne Tabelle.
+ */
+export function wandelKapitel(sterne, T = tx().kapitel) {
+  const w = weltenWandel(sterne, "1y", "4w");
+  const groesste = w.length ? Math.abs(w[0].diff) : 0;
+  const steuer = { zeitraum: "4w", welt: null, fokus: null, blick: null };
+  if (w.length < 2 || groesste < WANDEL_SCHWELLE) return { id: "wandel", titel: T.wandel.titel, text: T.wandel.leer, steuer: { ...steuer, pan: true } };
+  const gewinner = w.filter((x) => x.diff > 0).sort((a, b) => b.diff - a.diff)[0] || null;
+  const verlierer = w.filter((x) => x.diff < 0).sort((a, b) => a.diff - b.diff)[0] || null;
+  const fuerText = (x) => x && { name: weltName(welt(x.id)), von: Math.round(x.von), nach: Math.round(x.nach), punkte: punkte(x.diff) };
+  return {
+    id: "wandel", titel: T.wandel.titel,
+    text: T.wandel.text(fuerText(gewinner), fuerText(verlierer)),
+    tabelle: w.map((x) => [`<i class="punkt" style="--w:${welt(x.id).farbe}"></i>${esc(weltName(welt(x.id)))}`,
+      `${Math.round(x.von)} %`, `${Math.round(x.nach)} %`, `<span class="${x.diff >= .5 ? "plus" : x.diff <= -.5 ? "minus" : ""}">${punkte(x.diff)}</span>`]),
+    spalten: T.wandel.spalten,
+    steuer: { ...steuer, blick: gewinner ? gewinner.id : null },
+  };
 }
 
 /** Kapitel „Ihr zwei“: Zahlen aus dem Vergleich, dazu die Listen. Alle Namen stammen aus fremden Dateien und werden escaped. */

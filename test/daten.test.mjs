@@ -179,3 +179,60 @@ test("Alter eigener Himmel mit Cover- und Bild-URLs rechnet weiter, Bilder falle
   assert.ok(s.every((x) => !("bild" in x)));
   assert.equal(s.find((x) => x.id === "a").songs.length, 3);
 });
+
+// ---------------------------------------------------------------- Wandel der Hörwelten (#7)
+import { weltenAnteile, weltenWandel } from "../public/daten.js";
+
+const stern = (id, welt, je) => ({ id, name: id, welt, je: { "4w": 0, "6m": 0, "1y": 0, ...je } });
+const mini = [
+  stern("a", "deutschrap", { "1y": 1, "4w": 0.2 }),
+  stern("b", "deutschrap", { "1y": 0.5 }),
+  stern("c", "rap", { "1y": 0.5, "4w": 1 }),
+  stern("d", "pop", { "4w": 0.8 }),
+  stern("e", "rock", {}),
+];
+
+test("Welt-Anteile summieren sich je Zeitraum auf 100", () => {
+  for (const [liste, zeitraeume] of [[sterne(snap), ZEITRAEUME], [mini, ["4w", "1y"]]]) {
+    for (const z of zeitraeume) {
+      const a = weltenAnteile(liste, z);
+      const summe = a.reduce((s, w) => s + w.anteil, 0);
+      assert.ok(Math.abs(summe - 100) <= 0.1, `${z}: ${summe}`);
+    }
+  }
+  const a = weltenAnteile(mini, "1y");
+  assert.equal(a.find((w) => w.id === "deutschrap").anteil, 75);
+  assert.equal(a.find((w) => w.id === "rap").anteil, 25);
+});
+
+test("Wandel ist antisymmetrisch beim Vertauschen von von/nach und nach Betrag sortiert", () => {
+  for (const liste of [sterne(snap), mini]) {
+    const hin = weltenWandel(liste, "1y", "4w"), her = weltenWandel(liste, "4w", "1y");
+    assert.ok(hin.length >= 2);
+    assert.deepEqual(hin.map((w) => w.id).sort(), her.map((w) => w.id).sort());
+    const rueck = new Map(her.map((w) => [w.id, w]));
+    for (const w of hin) {
+      assert.ok(Math.abs(w.diff + rueck.get(w.id).diff) < 1e-9, w.id);
+      assert.ok(Math.abs(w.diff - (w.nach - w.von)) < 1e-9, w.id);
+    }
+    for (let i = 1; i < hin.length; i++) assert.ok(Math.abs(hin[i - 1].diff) >= Math.abs(hin[i].diff));
+  }
+});
+
+test("Wandel: Welten ohne Gewicht in beiden Zeiträumen fallen raus, Standard ist 1 J → 4 W", () => {
+  const w = weltenWandel(mini);
+  assert.deepEqual(w.map((x) => x.id).sort(), ["deutschrap", "pop", "rap"]);
+  assert.equal(w[0].id, "deutschrap"); // 75 % → 10 %
+  assert.ok(Math.abs(w[0].diff - (10 - 75)) < 1e-9);
+});
+
+test("Wandel: Mini-Schnappschuss ohne 4w-Daten wirft nicht und liefert nichts", () => {
+  const ohne4w = mini.map((s) => ({ ...s, je: { ...s.je, "4w": 0 } }));
+  assert.deepEqual(weltenWandel(ohne4w), []);
+  assert.ok(weltenAnteile(ohne4w, "4w").every((w) => w.anteil === 0));
+  assert.deepEqual(weltenWandel([]), []);
+  const ohneJe = [{ id: "x", welt: "pop" }];
+  assert.deepEqual(weltenWandel(ohneJe), []);
+  // unbekannte Welt zählt als Streulicht
+  assert.equal(weltenAnteile([stern("q", "gibtsnicht", { "1y": 1 })], "1y").find((w) => w.id === "streulicht").anteil, 100);
+});

@@ -48,6 +48,7 @@ const BEISPIELE = {
   "eigener.gingNicht": ["kaputt"],
   "kapitel.welten.text": [{ anzahl: 5, name: "Rap" }, 20, 25],
   "kapitel.gerade.text": [[{ name: "A", jahr: null, jetzt: 3 }, { name: "B", jahr: 90, jetzt: 4 }], "Rap"],
+  "kapitel.wandel.text": [{ name: "Rap", von: 20, nach: 31, punkte: "+11" }, { name: "Pop", von: 30, nach: 22, punkte: "\u22128" }],
   "kapitel.dauerbrenner.text": [[{ name: "A", plaetze: [1, 2, 3] }]],
   "kapitel.verblasst.text": [[{ name: "A", jahr: 5 }, { name: "B", jahr: 9 }]],
   "kapitel.herkunft.text": [{ gesamt: 10, unbekannt: 2, liste: [{ code: "AT", anzahl: 4 }, { code: "DE", anzahl: 3 }] }],
@@ -75,6 +76,8 @@ const BEISPIELE = {
 };
 // Zusätzliche Fälle, damit auch die anderen Zweige der Satzbauer laufen.
 const ZUSAETZE = [
+  ["kapitel.wandel.text", [{ name: "Rap", von: 20, nach: 31, punkte: "+11" }, null]],
+  ["kapitel.wandel.text", [null, { name: "Pop", von: 30, nach: 22, punkte: "\u22128" }]],
   ["kapitel.gerade.text", [[{ name: "A", jahr: 90, jetzt: 3 }]]],
   ["kapitel.zuletzt.text", [{ anzahl: 50 }]],
   ["karte.nurAnzahl", [1]],

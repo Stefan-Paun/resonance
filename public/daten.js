@@ -200,3 +200,38 @@ export const LANDNAMEN = {
   CZ: "Tschechien", IE: "Irland", DK: "Dänemark", BE: "Belgien", PL: "Polen", NG: "Nigeria", JM: "Jamaika", AR: "Argentinien",
   CL: "Chile", DO: "Dominikanische Republik", CU: "Kuba", NZ: "Neuseeland", IS: "Island", FI: "Finnland", PT: "Portugal",
 };
+
+// ---------------------------------------------------------------- Wandel der Hörwelten
+
+/**
+ * Anteil jeder Welt am Gesamtgewicht eines Zeitraums in Prozent (Summe 100), in der Reihenfolge von WELTEN.
+ * gewicht = Summe von je[zeitraum] der Sterne dieser Welt. Ohne Gewicht im Zeitraum sind alle Anteile 0.
+ */
+export function weltenAnteile(liste, zeitraum) {
+  const summe = new Map(WELTEN.map((w) => [w.id, 0]));
+  let gesamt = 0;
+  for (const s of liste) {
+    const g = s.je?.[zeitraum] || 0;
+    if (!(g > 0)) continue;
+    const id = summe.has(s.welt) ? s.welt : "streulicht";
+    summe.set(id, summe.get(id) + g);
+    gesamt += g;
+  }
+  return WELTEN.map((w) => ({ id: w.id, gewicht: summe.get(w.id), anteil: gesamt ? (summe.get(w.id) / gesamt) * 100 : 0 }));
+}
+
+/**
+ * Verschiebung der Welt-Anteile zwischen zwei Zeiträumen in Prozentpunkten (diff = nach − von),
+ * größte Verschiebung zuerst, bei Gleichstand in der Reihenfolge von WELTEN.
+ * Welten ohne Gewicht in beiden Zeiträumen fallen raus; fehlt einem Zeitraum jedes Gewicht, gibt es nichts zu vergleichen ([]).
+ */
+export function weltenWandel(liste, von = "1y", nach = "4w") {
+  const a = weltenAnteile(liste, von), b = weltenAnteile(liste, nach);
+  const leer = (l) => !l.some((w) => w.gewicht > 0);
+  if (leer(a) || leer(b)) return [];
+  return a
+    .map((w, i) => ({ id: w.id, von: w.anteil, nach: b[i].anteil, diff: b[i].anteil - w.anteil, rang: i, da: w.gewicht > 0 || b[i].gewicht > 0 }))
+    .filter((w) => w.da)
+    .sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff) || x.rang - y.rang)
+    .map(({ id, von: v, nach: n, diff }) => ({ id, von: v, nach: n, diff }));
+}
