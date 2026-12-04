@@ -84,6 +84,19 @@ ul, ol { padding: 0; list-style: none; }
 .meta div { display: contents; }
 .meta dt { color: var(--text-3); text-transform: uppercase; letter-spacing: .14em; font-size: 11px; align-self: baseline; }
 .meta dd { font-family: var(--mono); font-weight: 400; color: var(--text-2); font-variant-numeric: tabular-nums; }
+/* Sternsuche: Feld in der Kartusche, Trefferliste darunter */
+.nur-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.suche { position: relative; margin-top: 10px; }
+.suche input { width: 100%; background: var(--grund-2); border: 1px solid var(--gitter); color: var(--text); font: inherit; font-size: 13px; padding: 6px 9px; border-radius: 0; }
+.suche input::placeholder { color: var(--text-3); }
+.suche input:focus { border-color: var(--bernstein); outline: none; }
+.suche-liste { position: absolute; z-index: 3; left: 0; right: 0; top: calc(100% + 2px); margin: 0; padding: 0; list-style: none; background: rgba(7, 9, 20, .96); border: 1px solid var(--linie); }
+.suche-liste li { display: flex; align-items: baseline; gap: 8px; padding: 7px 9px; font-size: 13px; color: var(--text); cursor: pointer; }
+.suche-liste li + li { border-top: 1px solid var(--gitter); }
+.suche-liste li[aria-selected="true"], .suche-liste li:hover { background: rgba(255, 180, 84, .12); color: var(--bernstein); }
+.suche-liste li .punkt { flex: none; }
+.suche-liste li small { margin-left: auto; color: var(--text-3); font-size: 11px; }
+.suche-liste li.leer { cursor: default; color: var(--text-3); background: none; }
 .status { margin-top: 10px; font-size: 12px; color: var(--bernstein); min-height: 1em; }
 .status:empty { display: none; }
 .status.fehler { color: var(--rot); }
@@ -176,6 +189,8 @@ body.tastatur .nur-tastatur { display: block; }
 .mess tr:last-child td { border-bottom-color: var(--linie); }
 .mess .zahl { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--rot); font-size: 13px; padding-left: 14px; white-space: nowrap; }
 .mess th.zahl { color: var(--text-3); font-family: var(--schrift); }
+.mess .plus { color: var(--bernstein); }
+.mess .minus { color: var(--text-3); }
 .jahre { display: flex; align-items: flex-end; gap: 2px; height: 118px; margin-top: 18px; padding: 14px 0 16px; border-top: 1px solid var(--linie); }
 .jahr { position: relative; flex: 1 1 0; display: grid; grid-template-rows: 1fr auto; align-items: end; height: 100%; min-width: 0; }
 .jahr i { display: block; height: calc(var(--h) * 60px); background: var(--tinte); min-height: 0; justify-self: stretch; opacity: .9; }
@@ -245,6 +260,9 @@ body.tastatur .nur-tastatur { display: block; }
 .eigen-knopf { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--bernstein); border-bottom: 1px solid var(--bernstein-dunkel); padding-bottom: 1px; }
 .sprache { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: var(--text-3); border: 1px solid var(--gitter); padding: 3px 7px; }
 .sprache:hover { color: var(--text); border-color: var(--linie); }
+.flug-knopf { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-2); border: 1px solid var(--gitter); padding: 3px 8px; }
+.flug-knopf:hover { color: var(--text); border-color: var(--linie); }
+.flug-knopf[aria-pressed="true"] { color: var(--grund); background: var(--bernstein); border-color: var(--bernstein); }
 .eigen-knopf:hover { border-bottom-color: var(--bernstein); }
 dialog.eigener { border: 1px solid var(--linie); background: var(--grund); color: var(--text); padding: 22px 24px 18px; width: min(560px, calc(100vw - 2 * var(--rand))); max-height: calc(100vh - 2 * var(--rand)); overflow: auto; margin: auto; }
 dialog.eigener::backdrop { background: rgba(2, 3, 8, .7); }
@@ -299,6 +317,8 @@ dialog.eigener .status { margin-top: 14px; }
   .kartusche { max-width: calc(100vw - 2 * var(--rand)); padding: 9px 12px 8px; }
   .kartusche h1 { font-size: 20px; }
   .kartusche .unter { font-size: 12px; margin-top: 3px; }
+  .suche input, .suche-liste li { min-height: 44px; font-size: 16px; }
+  .suche { margin-top: 8px; }
   .meta { margin-top: 8px; padding-top: 7px; gap: 2px 10px; }
   .meta div:nth-child(3) { display: none; }
   .hinweis { top: auto; }

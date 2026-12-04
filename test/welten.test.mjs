@@ -137,3 +137,46 @@ test("Englische Kapitel: Titel und Texte übersetzt, Länder per Intl", () => {
   } finally { spracheSetzen("de"); }
   assert.equal(landName("AT"), "Österreich");
 });
+
+import { wandelKapitel, WANDEL_SCHWELLE } from "../public/kapitel.js";
+
+test("Kapitel Wandel: leerer Schnappschuss oder fehlender Zeitraum lässt das Kapitel weg", () => {
+  const leer = { erstellt: "2026-11-01T00:00:00Z", kuenstler: {}, zeitraeume: { "4w": { kuenstler: [], songs: [] }, "6m": { kuenstler: [], songs: [] }, "1y": { kuenstler: [], songs: [] } }, zuletzt: [] };
+  const main = { innerHTML: "" };
+  const kapitel = kapitelBauen(main, leer, sterneAus(leer), {});
+  assert.ok(!kapitel.some((x) => x.id === "wandel"));
+  const ohne4w = { erstellt: "2026-11-01T00:00:00Z", kuenstler: { a: { name: "A", tags: ["pop"] }, b: { name: "B", tags: ["rap"] } },
+    zeitraeume: { "6m": { kuenstler: ["a"], songs: [] }, "1y": { kuenstler: ["a", "b"], songs: [] } }, zuletzt: [] };
+  assert.ok(!kapitelBauen({ innerHTML: "" }, ohne4w, sterneAus(ohne4w), {}).some((x) => x.id === "wandel"));
+});
+
+test("Kapitel Wandel: steht direkt nach „Gerade“", () => {
+  const snap = JSON.parse(readFileSync(new URL("../data/snapshot.json", import.meta.url), "utf8"));
+  const kapitel = kapitelBauen({ innerHTML: "" }, snap, sterneAus(snap), {});
+  assert.equal(kapitel.findIndex((x) => x.id === "wandel"), kapitel.findIndex((x) => x.id === "gerade") + 1);
+});
+
+test("Kapitel Wandel: echte Daten zeigen Tabelle mit Vorzeichen, Blick auf die Gewinner-Welt", () => {
+  const snap = JSON.parse(readFileSync(new URL("../data/snapshot.json", import.meta.url), "utf8"));
+  const main = { innerHTML: "" };
+  const k = kapitelBauen(main, snap, sterneAus(snap), {}).find((x) => x.id === "wandel");
+  assert.equal(k.spalten.length, 4);
+  assert.ok(k.tabelle.length >= 2);
+  assert.equal(k.steuer.zeitraum, "4w");
+  assert.ok(k.steuer.blick, "Blick auf eine Welt");
+  assert.ok(k.tabelle.every((z) => /[+−±]\d+</.test(z[3])), "Veränderung mit Vorzeichen, nicht nur Farbe");
+  assert.ok(main.innerHTML.includes("Dein Wandel."));
+});
+
+test("Kapitel Wandel: unter der Schwelle Leertext, darüber Gewinner und Verlierer im Text", () => {
+  const s = (id, welt, j, w) => ({ id, name: id, welt, je: { "1y": j, "6m": 0, "4w": w } });
+  const ruhig = wandelKapitel([s("a", "rap", 1, 1), s("b", "pop", 1, 1.02)]);
+  assert.ok(!ruhig.tabelle && ruhig.text === tx().kapitel.wandel.leer, `Schwelle ${WANDEL_SCHWELLE}`);
+  const eineWelt = wandelKapitel([s("a", "rap", 1, 0.2)]);
+  assert.ok(!eineWelt.tabelle, "eine Welt reicht nicht");
+  const bewegt = wandelKapitel([s("a", "rap", 1, 3), s("b", "pop", 1, 1)]);
+  assert.equal(bewegt.steuer.blick, "rap");
+  assert.match(bewegt.text, /Rap & Hip-Hop wächst: übers Jahr 50 Prozent .* 75 Prozent \(\+25 Punkte\)/);
+  assert.match(bewegt.text, /geschrumpft ist Pop, von 50 auf 25 Prozent/);
+  assert.equal(bewegt.tabelle[1][3], '<span class="minus">−25</span>');
+});

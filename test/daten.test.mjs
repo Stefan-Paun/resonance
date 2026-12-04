@@ -179,3 +179,134 @@ test("Alter eigener Himmel mit Cover- und Bild-URLs rechnet weiter, Bilder falle
   assert.ok(s.every((x) => !("bild" in x)));
   assert.equal(s.find((x) => x.id === "a").songs.length, 3);
 });
+
+// ---------------------------------------------------------------- Wandel der Hörwelten (#7)
+import { weltenAnteile, weltenWandel } from "../public/daten.js";
+
+const stern = (id, welt, je) => ({ id, name: id, welt, je: { "4w": 0, "6m": 0, "1y": 0, ...je } });
+const mini = [
+  stern("a", "deutschrap", { "1y": 1, "4w": 0.2 }),
+  stern("b", "deutschrap", { "1y": 0.5 }),
+  stern("c", "rap", { "1y": 0.5, "4w": 1 }),
+  stern("d", "pop", { "4w": 0.8 }),
+  stern("e", "rock", {}),
+];
+
+test("Welt-Anteile summieren sich je Zeitraum auf 100", () => {
+  for (const [liste, zeitraeume] of [[sterne(snap), ZEITRAEUME], [mini, ["4w", "1y"]]]) {
+    for (const z of zeitraeume) {
+      const a = weltenAnteile(liste, z);
+      const summe = a.reduce((s, w) => s + w.anteil, 0);
+      assert.ok(Math.abs(summe - 100) <= 0.1, `${z}: ${summe}`);
+    }
+  }
+  const a = weltenAnteile(mini, "1y");
+  assert.equal(a.find((w) => w.id === "deutschrap").anteil, 75);
+  assert.equal(a.find((w) => w.id === "rap").anteil, 25);
+});
+
+test("Wandel ist antisymmetrisch beim Vertauschen von von/nach und nach Betrag sortiert", () => {
+  for (const liste of [sterne(snap), mini]) {
+    const hin = weltenWandel(liste, "1y", "4w"), her = weltenWandel(liste, "4w", "1y");
+    assert.ok(hin.length >= 2);
+    assert.deepEqual(hin.map((w) => w.id).sort(), her.map((w) => w.id).sort());
+    const rueck = new Map(her.map((w) => [w.id, w]));
+    for (const w of hin) {
+      assert.ok(Math.abs(w.diff + rueck.get(w.id).diff) < 1e-9, w.id);
+      assert.ok(Math.abs(w.diff - (w.nach - w.von)) < 1e-9, w.id);
+    }
+    for (let i = 1; i < hin.length; i++) assert.ok(Math.abs(hin[i - 1].diff) >= Math.abs(hin[i].diff));
+  }
+});
+
+test("Wandel: Welten ohne Gewicht in beiden Zeiträumen fallen raus, Standard ist 1 J → 4 W", () => {
+  const w = weltenWandel(mini);
+  assert.deepEqual(w.map((x) => x.id).sort(), ["deutschrap", "pop", "rap"]);
+  assert.equal(w[0].id, "deutschrap"); // 75 % → 10 %
+  assert.ok(Math.abs(w[0].diff - (10 - 75)) < 1e-9);
+});
+
+test("Wandel: Mini-Schnappschuss ohne 4w-Daten wirft nicht und liefert nichts", () => {
+  const ohne4w = mini.map((s) => ({ ...s, je: { ...s.je, "4w": 0 } }));
+  assert.deepEqual(weltenWandel(ohne4w), []);
+  assert.ok(weltenAnteile(ohne4w, "4w").every((w) => w.anteil === 0));
+  assert.deepEqual(weltenWandel([]), []);
+  const ohneJe = [{ id: "x", welt: "pop" }];
+  assert.deepEqual(weltenWandel(ohneJe), []);
+  // unbekannte Welt zählt als Streulicht
+  assert.equal(weltenAnteile([stern("q", "gibtsnicht", { "1y": 1 })], "1y").find((w) => w.id === "streulicht").anteil, 100);
+});
+
+// ---------------------------------------------------------------- Rundflug (#8)
+import { rundflugPlan } from "../public/daten.js";
+
+test("Rundflug-Plan: Reihenfolge bleibt, Dauer wächst mit dem Text, Grenzen halten", () => {
+  const plan = rundflugPlan([{ id: "a", text: "x".repeat(10) }, { id: "b", text: "x".repeat(50) }, { id: "c", text: "x".repeat(5000) }]);
+  assert.deepEqual(plan.map((p) => [p.i, p.id]), [[0, "a"], [1, "b"], [2, "c"]]);
+  assert.equal(plan[0].ms, 4000 + 400);
+  assert.equal(plan[1].ms, 4000 + 2000);
+  assert.equal(plan[2].ms, 12000);
+  const eng = rundflugPlan([{ id: "a", text: "abc" }], { msProZeichen: 1000, min: 500, max: 2000 });
+  assert.equal(eng[0].ms, 2000);
+});
+
+test("Rundflug-Plan: leere Liste, Kapitel ohne Text, Unsinn", () => {
+  assert.deepEqual(rundflugPlan([]), []);
+  assert.deepEqual(rundflugPlan(undefined), []);
+  const p = rundflugPlan([{ id: "x" }, { id: "y", text: "   " }, null, { id: "z", text: 42 }]);
+  assert.deepEqual(p.map((x) => x.ms), [4000, 4000, 4000, 4000]);
+  assert.equal(p[2].id, null);
+});
+
+test("Rundflug-Plan mit echten Kapiteln: jedes Kapitel zwischen 4 und 12 Sekunden", async () => {
+  const { kapitelBauen } = await import("../public/kapitel.js");
+  const k = kapitelBauen({ innerHTML: "" }, snap, sterne(snap), {});
+  const plan = rundflugPlan(k);
+  assert.equal(plan.length, k.length);
+  assert.ok(plan.every((p) => p.ms >= 4000 && p.ms <= 12000));
+});
+
+// ---------------------------------------------------------------- Sternsuche (#9)
+import { sternSuche, suchForm } from "../public/daten.js";
+
+const kandidaten = [
+  { id: "1", name: "Beyoncé", gewicht: 0.4 },
+  { id: "2", name: "Die Ärzte", gewicht: 0.3 },
+  { id: "3", name: "Rebel Yell (Live)", gewicht: 0.9 },
+  { id: "4", name: "Ebene Zwei", gewicht: 0.1 },
+  { id: "5", name: "AC/DC", gewicht: 0.2 },
+  { id: "6", name: "Back\\Slash", gewicht: 0.05 },
+];
+const ids = (l) => l.map((s) => s.id);
+
+test("Sternsuche: Akzente und Groß-/Kleinschreibung zählen nicht", () => {
+  assert.deepEqual(ids(sternSuche(kandidaten, "beyonce")), ["1"]);
+  assert.deepEqual(ids(sternSuche(kandidaten, "BEYONCÉ")), ["1"]);
+  assert.deepEqual(ids(sternSuche(kandidaten, "arzte")), ["2"]);
+  assert.deepEqual(ids(sternSuche(kandidaten, "e")).sort(), ["1", "2", "3", "4"].sort());
+});
+
+test("Sternsuche: Namensanfang vor Wortanfang vor Teiltreffer, dann Gewicht", () => {
+  // „eb“: Ebene (Anfang) vor Rebel (Teil), obwohl Rebel heller ist
+  assert.deepEqual(ids(sternSuche(kandidaten, "eb")), ["4", "3"]);
+  // Wortanfang im zweiten Wort
+  assert.deepEqual(ids(sternSuche(kandidaten, "zw")), ["4"]);
+  assert.deepEqual(ids(sternSuche(kandidaten, "y")), ["3", "1"]); // Wortanfang „Yell“ vor Teil „Beyoncé“
+});
+
+test("Sternsuche: max, leere Eingabe, Leerzeichen", () => {
+  assert.equal(sternSuche(kandidaten, "e", 2).length, 2);
+  assert.deepEqual(sternSuche(kandidaten, ""), []);
+  assert.deepEqual(sternSuche(kandidaten, "   "), []);
+  assert.deepEqual(sternSuche(kandidaten, undefined), []);
+  assert.deepEqual(sternSuche(undefined, "a"), []);
+  assert.equal(sternSuche(sterne(snap), "a").length, 6);
+});
+
+test("Sternsuche: Sonderzeichen brechen nichts (kein RegExp aus der Eingabe)", () => {
+  for (const q of ["(", ")", "\\", "[", "*", ".*", "?", "+", "$^", "|"]) assert.deepEqual(sternSuche(kandidaten, q), [], q);
+  assert.deepEqual(ids(sternSuche(kandidaten, "ac/dc")), ["5"]);
+  assert.deepEqual(ids(sternSuche(kandidaten, "back\\sl")), ["6"]);
+  assert.deepEqual(ids(sternSuche(kandidaten, "yell (")), ["3"]);
+  assert.equal(suchForm("  Mötley  Crüe!! "), "motley crue");
+});

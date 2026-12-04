@@ -40,8 +40,14 @@
     <div><dt data-t="quelle">Quelle</dt><dd id="m-quelle">Spotify · MusicBrainz</dd></div>
     <div><dt data-t="blick">Blick</dt><dd id="m-blick">Az 0° · Hö 20°</dd></div>
   </dl>
+  <div class="suche" id="suche">
+    <label class="nur-sr" for="suche-feld" data-t="sucheLabel">Stern suchen</label>
+    <input id="suche-feld" type="search" role="combobox" aria-expanded="false" aria-controls="suche-liste" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Stern suchen …  ( / )">
+    <ul id="suche-liste" class="suche-liste" role="listbox" hidden data-t-aria="sucheListe" aria-label="Treffer"></ul>
+    <p class="nur-sr" id="suche-zahl" aria-live="polite"></p>
+  </div>
   <p class="status" id="status" role="status" data-t="laden">Lade den Himmel …</p>
-  <p class="kart-zeile"><button type="button" class="eigen-knopf" id="eigen-knopf"><span data-t="eigenKnopf">Dein eigener Himmel</span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" class="sprache" id="sprache" lang="en" title="Switch to English">EN</button></p>
+  <p class="kart-zeile"><button type="button" class="eigen-knopf" id="eigen-knopf"><span data-t="eigenKnopf">Dein eigener Himmel</span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" class="flug-knopf" id="flug" aria-pressed="false"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor"/></svg><span data-t="flug">Rundflug</span></button><button type="button" class="sprache" id="sprache" lang="en" title="Switch to English">EN</button></p>
 </header>
 
 <section class="brett" id="brett" aria-label="Armaturenbrett" data-t-aria="brett">

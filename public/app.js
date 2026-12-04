@@ -2,7 +2,7 @@
 // Labels und Armaturenbrett sind HTML. Blick per Ziehen, Pfeiltasten oder Drift.
 import * as THREE from "three";
 import { WELTEN, welt } from "./welten.js";
-import { sterne, sternbilder, positionen, weltenZaehlung, galaxieRichtung, hash01, ZEITRAEUME } from "./daten.js";
+import { sterne, sternbilder, positionen, weltenZaehlung, galaxieRichtung, hash01, ZEITRAEUME, rundflugPlan, sternSuche } from "./daten.js";
 import { kapitelBauen } from "./kapitel.js";
 import { karteOeffnen, karteSchliessen, karteOffen, karteElement } from "./karte.js";
 import { tx, sprache_, weltName } from "./texte.js";
@@ -566,6 +566,7 @@ function rangIn(z, id) { const i = zustand.snapshot.zeitraeume[z]?.kuenstler.ind
 function sternWaehlen(i) {
   const s = zustand.sterne[i];
   if (!s) return;
+  rundflug("stopp");
   zustand.gewaehlt = i;
   const p = zustand.pos[i];
   zustand.zielYaw = -Math.atan2(p[0], -p[2]); zustand.zielPitch = Math.asin(p[1]); zustand.drift = false; blickBegrenzen();
@@ -575,6 +576,8 @@ function sternPerId(id) { const i = zustand.sterne.findIndex((s) => s.id === id)
 
 // ---------------------------------------------------------------- Kapitel (Scroll steuert den Himmel)
 let kapitelIO = null, scrollHinweis = null;
+let suchZeitraum = null; // von der Suche gewählter Zeitraum, der den Rücksprung an den Himmel überdauert
+let ioStillBis = 0;      // während eines Rundflug-Scrolls springt der Himmel nicht durch die Zwischenkapitel
 addEventListener("scroll", () => { if (scrollHinweis) scrollHinweis(); }, { passive: true });
 function blickAuf(weltId) {
   const r = galaxieRichtung(weltId);
@@ -584,7 +587,7 @@ function blickAuf(weltId) {
 function kapitelAnwenden(k) {
   if (!k) { // zurück am Himmel: freier Blick
     zustand.fokus = null; zustand.dunkelZeigen = false; zustand.pan = false;
-    weltWaehlen(null); zeitraumWaehlen("1y"); zieleSetzen();
+    weltWaehlen(null); zeitraumWaehlen(suchZeitraum || "1y"); suchZeitraum = null; zieleSetzen();
     return;
   }
   const st = k.steuer;
@@ -618,6 +621,7 @@ function kapitelVerdrahten(kapitel) {
   };
   if (kapitelIO) kapitelIO.disconnect();
   const io = kapitelIO = new IntersectionObserver((eintraege) => {
+    if (performance.now() < ioStillBis) return;
     // das Kapitel, das die Bildmitte schneidet, gewinnt
     let best = -1, bestR = 0;
     for (const a of abschnitte) {
@@ -631,12 +635,153 @@ function kapitelVerdrahten(kapitel) {
   }, { threshold: [0, .25, .5, .75, 1] });
   abschnitte.forEach((a) => io.observe(a));
   scrollHinweis = () => { weiter.classList.toggle("weg", scrollY > 40 || aktiv >= 0); };
+  flugKapitel = {
+    liste: kapitel,
+    aktiv: () => aktiv,
+    zeigen: (i) => {
+      setzen(i);
+      ioStillBis = performance.now() + 1500;
+      addEventListener("scrollend", () => { ioStillBis = 0; }, { once: true });
+      abschnitte[i]?.scrollIntoView({ behavior: ruhig.matches ? "auto" : "smooth", block: "start" });
+    },
+  };
+}
+
+// ---------------------------------------------------------------- Rundflug (Kapitel nacheinander, ohne selbst zu scrollen)
+// Startet nur per Knopf, nie von selbst. Jede Eingabe (Zeigen, Mausrad, Taste, Sternkarte) hält ihn an.
+const flugKnopf = $("#flug");
+let flugKapitel = null; // aus kapitelVerdrahten: { liste, aktiv(), zeigen(i) }
+let flug = null;        // { plan, schritt, timer, vorher, vorherFehler }
+function flugSchritt() {
+  if (!flug) return;
+  const p = flug.plan[flug.schritt];
+  if (!p) { rundflug("stopp", { fertig: true }); return; }
+  flugKapitel.zeigen(p.i);
+  flug.meldung = TU.flugStatus(p.i + 1, flug.plan.length);
+  statusMelden(flug.meldung);
+  flug.timer = setTimeout(() => { if (flug) { flug.schritt++; flugSchritt(); } }, p.ms);
+}
+/** rundflug("start") zeigt die Kapitel ab dem aktuellen (oder dem ersten), rundflug("stopp") hält an. */
+export function rundflug(was, { fertig = false } = {}) {
+  if (was === "start") {
+    if (flug || !flugKapitel || !flugKapitel.liste.length) return false;
+    if (karteOffen()) karteSchliessen();
+    const plan = rundflugPlan(flugKapitel.liste), jetzt = flugKapitel.aktiv();
+    flug = { plan, schritt: jetzt >= 0 && jetzt < plan.length - 1 ? jetzt : 0, timer: 0, vorher: status.textContent, vorherFehler: status.classList.contains("fehler") };
+    flugKnopf?.setAttribute("aria-pressed", "true");
+    flugSchritt();
+    return true;
+  }
+  if (!flug) return false;
+  clearTimeout(flug.timer);
+  const { vorher, vorherFehler, meldung } = flug;
+  flug = null; ioStillBis = 0;
+  flugKnopf?.setAttribute("aria-pressed", "false");
+  if (status.textContent !== meldung) return true; // jemand anderes hat inzwischen etwas gemeldet
+  if (fertig) {
+    statusMelden(TU.flugEnde);
+    setTimeout(() => { if (!flug && status.textContent === TU.flugEnde) statusMelden(vorher, vorherFehler); }, 5000);
+  } else statusMelden(vorher, vorherFehler);
+  return true;
+}
+if (flugKnopf) {
+  flugKnopf.title = TU.flugTitel;
+  flugKnopf.addEventListener("click", () => { if (flug) rundflug("stopp"); else rundflug("start"); });
+  const amKnopf = (e) => e.target instanceof Element && !!e.target.closest("#flug");
+  const anhalten = (e) => { if (flug && !amKnopf(e)) rundflug("stopp"); };
+  addEventListener("pointerdown", anhalten, { capture: true, passive: true });
+  addEventListener("wheel", anhalten, { capture: true, passive: true });
+  addEventListener("keydown", (e) => { if (flug && !(amKnopf(e) && (e.key === "Enter" || e.key === " "))) rundflug("stopp"); }, { capture: true });
+}
+
+// ---------------------------------------------------------------- Sternsuche (Combobox in der Kartusche)
+// Namen können aus fremden Dateien stammen: nur per textContent in die Liste.
+const sucheFeld = $("#suche-feld"), sucheListe = $("#suche-liste"), sucheZahl = $("#suche-zahl");
+let sucheTreffer = [], sucheAktiv = -1;
+/** Leuchtet der Stern gerade nicht (anderer Zeitraum, andere Welt, im Vergleich die andere Seite)? */
+function sternVerborgen(s) {
+  return !(s.je?.[zustand.zeitraum] > 0) || (!!zustand.welt && s.welt !== zustand.welt) || (!!zustand.vergleich && !vergleichSichtbar(s.id));
+}
+function sucheSchliessen() {
+  sucheListe.hidden = true; sucheListe.textContent = ""; sucheTreffer = []; sucheAktiv = -1;
+  sucheFeld.setAttribute("aria-expanded", "false"); sucheFeld.removeAttribute("aria-activedescendant");
+}
+function sucheMarkieren(i) {
+  sucheAktiv = i;
+  [...sucheListe.children].forEach((li, j) => li.setAttribute("aria-selected", String(j === i)));
+  if (i >= 0 && sucheListe.children[i]) { sucheFeld.setAttribute("aria-activedescendant", sucheListe.children[i].id); sucheListe.children[i].scrollIntoView?.({ block: "nearest" }); }
+  else sucheFeld.removeAttribute("aria-activedescendant");
+}
+function sucheZeigen() {
+  const text = sucheFeld.value;
+  if (!text.trim()) { sucheSchliessen(); sucheZahl.textContent = ""; return; }
+  sucheTreffer = sternSuche(zustand.sterne, text, 6);
+  sucheListe.textContent = "";
+  if (!sucheTreffer.length) {
+    const li = document.createElement("li"); li.className = "leer"; li.setAttribute("role", "option"); li.setAttribute("aria-disabled", "true"); li.id = "suche-o-leer";
+    li.textContent = TU.sucheKeine; sucheListe.appendChild(li);
+  }
+  sucheTreffer.forEach((st, i) => {
+    const li = document.createElement("li");
+    li.id = `suche-o-${i}`; li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false"); li.dataset.i = i;
+    const punkt = document.createElement("i"); punkt.className = "punkt"; punkt.setAttribute("aria-hidden", "true"); punkt.style.setProperty("--w", welt(st.welt).farbe);
+    const name = document.createElement("span"); name.textContent = st.name;
+    const info = document.createElement("small"); info.textContent = sternVerborgen(st) ? `${weltName(welt(st.welt))} · ${TU.sucheVerborgen}` : weltName(welt(st.welt));
+    li.append(punkt, name, info); sucheListe.appendChild(li);
+  });
+  sucheListe.hidden = false; sucheFeld.setAttribute("aria-expanded", "true");
+  sucheMarkieren(sucheTreffer.length ? 0 : -1);
+  sucheZahl.textContent = sucheTreffer.length ? TU.sucheTreffer(sucheTreffer.length) : TU.sucheKeine;
+}
+/** Wählt einen Treffer: ausgeblendete Sterne lösen erst den Filter, dann fliegt der Blick hin und die Karte geht auf. */
+function sucheWaehlen(i) {
+  const st = sucheTreffer[i];
+  if (!st) return;
+  if (zustand.vergleich && !vergleichSichtbar(st.id)) vergleichModus("beide");
+  if (zustand.welt && st.welt !== zustand.welt) weltWaehlen(null);
+  if (!(st.je?.[zustand.zeitraum] > 0)) {
+    const z = ZEITRAEUME.find((x) => st.je?.[x] > 0) || "1y";
+    zeitraumWaehlen(z);
+    if (flugKapitel && flugKapitel.aktiv() >= 0) suchZeitraum = z; // sternPerId scrollt nach oben, das setzt sonst 1 J
+  }
+  sucheFeld.value = st.name;
+  sucheSchliessen();
+  sucheZahl.textContent = "";
+  sternPerId(st.id);
+}
+if (sucheFeld && sucheListe) {
+  sucheFeld.placeholder = TU.suchePlatzhalter;
+  sucheFeld.addEventListener("input", sucheZeigen);
+  sucheFeld.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== sucheFeld) sucheSchliessen(); }, 0));
+  sucheFeld.addEventListener("keydown", (e) => {
+    const n = sucheTreffer.length;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (sucheListe.hidden) { sucheZeigen(); return; }
+      if (n) sucheMarkieren(e.key === "ArrowDown" ? (sucheAktiv + 1) % n : (sucheAktiv - 1 + n) % n);
+    } else if (e.key === "Enter") {
+      if (n) { e.preventDefault(); sucheWaehlen(sucheAktiv >= 0 ? sucheAktiv : 0); }
+    } else if (e.key === "Escape") {
+      e.stopPropagation();
+      if (!sucheListe.hidden) sucheSchliessen(); else { sucheFeld.value = ""; sucheFeld.blur(); }
+    }
+  });
+  // Klick in die Liste darf den Fokus nicht vorher wegnehmen (sonst schließt blur die Liste)
+  sucheListe.addEventListener("pointerdown", (e) => e.preventDefault());
+  sucheListe.addEventListener("click", (e) => { const li = e.target.closest("li[data-i]"); if (li) sucheWaehlen(+li.dataset.i); });
+  addEventListener("keydown", (e) => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    const t = e.target;
+    if (t instanceof Element && (t.closest("input, textarea, select, [contenteditable]:not([contenteditable=\"false\"])"))) return;
+    e.preventDefault(); sucheFeld.focus(); sucheFeld.select();
+  });
 }
 
 // ---------------------------------------------------------------- Aufbau und Abbau
 let gebaut = false;
 function himmelAbbauen() {
   if (!gebaut) return;
+  rundflug("stopp"); flugKapitel = null;
   karteSchliessen();
   for (const o of [sternPunkte, sternbildLinien, ...haze]) { if (!o) continue; szene.remove(o); o.geometry?.dispose?.(); o.material?.map?.dispose?.(); o.material?.dispose?.(); }
   sternPunkte = sternbildLinien = sternGeo = sternMat = null; haze = [];

@@ -200,3 +200,77 @@ export const LANDNAMEN = {
   CZ: "Tschechien", IE: "Irland", DK: "Dänemark", BE: "Belgien", PL: "Polen", NG: "Nigeria", JM: "Jamaika", AR: "Argentinien",
   CL: "Chile", DO: "Dominikanische Republik", CU: "Kuba", NZ: "Neuseeland", IS: "Island", FI: "Finnland", PT: "Portugal",
 };
+
+// ---------------------------------------------------------------- Wandel der Hörwelten
+
+/**
+ * Anteil jeder Welt am Gesamtgewicht eines Zeitraums in Prozent (Summe 100), in der Reihenfolge von WELTEN.
+ * gewicht = Summe von je[zeitraum] der Sterne dieser Welt. Ohne Gewicht im Zeitraum sind alle Anteile 0.
+ */
+export function weltenAnteile(liste, zeitraum) {
+  const summe = new Map(WELTEN.map((w) => [w.id, 0]));
+  let gesamt = 0;
+  for (const s of liste) {
+    const g = s.je?.[zeitraum] || 0;
+    if (!(g > 0)) continue;
+    const id = summe.has(s.welt) ? s.welt : "streulicht";
+    summe.set(id, summe.get(id) + g);
+    gesamt += g;
+  }
+  return WELTEN.map((w) => ({ id: w.id, gewicht: summe.get(w.id), anteil: gesamt ? (summe.get(w.id) / gesamt) * 100 : 0 }));
+}
+
+/**
+ * Verschiebung der Welt-Anteile zwischen zwei Zeiträumen in Prozentpunkten (diff = nach − von),
+ * größte Verschiebung zuerst, bei Gleichstand in der Reihenfolge von WELTEN.
+ * Welten ohne Gewicht in beiden Zeiträumen fallen raus; fehlt einem Zeitraum jedes Gewicht, gibt es nichts zu vergleichen ([]).
+ */
+export function weltenWandel(liste, von = "1y", nach = "4w") {
+  const a = weltenAnteile(liste, von), b = weltenAnteile(liste, nach);
+  const leer = (l) => !l.some((w) => w.gewicht > 0);
+  if (leer(a) || leer(b)) return [];
+  return a
+    .map((w, i) => ({ id: w.id, von: w.anteil, nach: b[i].anteil, diff: b[i].anteil - w.anteil, rang: i, da: w.gewicht > 0 || b[i].gewicht > 0 }))
+    .filter((w) => w.da)
+    .sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff) || x.rang - y.rang)
+    .map(({ id, von: v, nach: n, diff }) => ({ id, von: v, nach: n, diff }));
+}
+
+// ---------------------------------------------------------------- Rundflug
+
+/**
+ * Zeitplan für den Rundflug: je Kapitel (in Reihenfolge) die Verweildauer in ms,
+ * min + msProZeichen × Textlänge, höchstens max. Kapitel ohne Text bekommen min.
+ */
+export function rundflugPlan(kapitel, { msProZeichen = 40, min = 4000, max = 12000 } = {}) {
+  return (kapitel || []).map((k, i) => {
+    const laenge = typeof k?.text === "string" ? k.text.trim().length : 0;
+    return { i, id: k?.id ?? null, ms: Math.max(min, Math.min(max, min + msProZeichen * laenge)) };
+  });
+}
+
+// ---------------------------------------------------------------- Sternsuche
+
+/** Für die Suche vereinheitlicht: ohne Akzente, klein, Sonderzeichen werden zu Leerzeichen. Kein RegExp aus Eingaben. */
+export function suchForm(text) {
+  return String(text ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+/**
+ * Sterne per Namen finden: Treffer am Namensanfang vor Treffern am Wortanfang vor Teiltreffern,
+ * innerhalb davon das größere Gewicht zuerst. Leere Eingabe (oder nur Zeichen ohne Buchstaben) gibt [].
+ */
+export function sternSuche(liste, text, max = 6) {
+  const q = suchForm(text);
+  if (!q) return [];
+  const treffer = [];
+  for (const s of liste || []) {
+    const n = suchForm(s?.name);
+    if (!n) continue;
+    const stufe = n.startsWith(q) ? 0 : (" " + n).includes(" " + q) ? 1 : n.includes(q) ? 2 : -1;
+    if (stufe >= 0) treffer.push({ s, stufe });
+  }
+  treffer.sort((a, b) => a.stufe - b.stufe || (b.s.gewicht || 0) - (a.s.gewicht || 0));
+  return treffer.slice(0, Math.max(0, max)).map((t) => t.s);
+}
