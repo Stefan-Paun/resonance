@@ -706,6 +706,7 @@ let laeuftSchonTick = false;
 // ---------------------------------------------------------------- Poster (SVG-Download)
 function posterKnopf() { const b = $("#poster-knopf"); if (b) b.hidden = !!zustand.vergleich || !zustand.sterne.length; }
 function posterSpeichern() {
+  if (zustand.vergleich) return; // Namen aus fremden Dateien gehören nicht in ein Poster
   const ZN = { "4w": TU.z4w, "6m": TU.z6m, "1y": TU.z1y };
   const w = zustand.welt ? WELTEN_NAME(zustand.welt) : null;
   const svg = posterSvg(zustand.sterne, zustand.pos, {
