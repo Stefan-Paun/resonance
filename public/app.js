@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { WELTEN, welt } from "./welten.js";
 import { sterne, sternbilder, positionen, weltenZaehlung, galaxieRichtung, hash01, ZEITRAEUME, urlZustand, zustandZuSearch } from "./daten.js";
+import { posterSvg } from "./poster.js";
 import { kapitelBauen } from "./kapitel.js";
 import { karteOeffnen, karteSchliessen, karteOffen, karteElement } from "./karte.js";
 import { tx, sprache_, weltName } from "./texte.js";
@@ -696,10 +697,29 @@ export function himmelAufbauen(snap, { verlauf = null, quelle = TU.quelleStandar
   const kapitel = kapitelBauen($("#rueckblick"), snap, liste, { verlauf, eigener, vergleich });
   kapitelVerdrahten(kapitel);
   gebaut = true;
+  posterKnopf();
   urlAnwenden();
   if (!keinWebgl && !laeuftSchonTick) { laeuftSchonTick = true; tick(); }
 }
 let laeuftSchonTick = false;
+
+// ---------------------------------------------------------------- Poster (SVG-Download)
+function posterKnopf() { const b = $("#poster-knopf"); if (b) b.hidden = !!zustand.vergleich || !zustand.sterne.length; }
+function posterSpeichern() {
+  const ZN = { "4w": TU.z4w, "6m": TU.z6m, "1y": TU.z1y };
+  const w = zustand.welt ? WELTEN_NAME(zustand.welt) : null;
+  const svg = posterSvg(zustand.sterne, zustand.pos, {
+    zeitraum: zustand.zeitraum, welt: zustand.welt, paare: zustand.paare, sprache: sprache_(),
+    texte: { titel: TU.posterTitel, untertitel: [ZN[zustand.zeitraum], w].filter(Boolean).join(" · "), fuss: TU.posterFuss, weltName },
+  });
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = TU.posterDateiname;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const WELTEN_NAME = (id) => weltName(welt(id));
+$("#poster-knopf")?.addEventListener("click", posterSpeichern);
 
 // ---------------------------------------------------------------- Vergleich zweier Himmel
 const SVG_FORM = {
