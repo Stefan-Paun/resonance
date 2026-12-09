@@ -2,7 +2,7 @@
 // Labels und Armaturenbrett sind HTML. Blick per Ziehen, Pfeiltasten oder Drift.
 import * as THREE from "three";
 import { WELTEN, welt } from "./welten.js";
-import { sterne, sternbilder, positionen, weltenZaehlung, galaxieRichtung, hash01, ZEITRAEUME } from "./daten.js";
+import { sterne, sternbilder, positionen, weltenZaehlung, galaxieRichtung, hash01, ZEITRAEUME, urlZustand, zustandZuSearch } from "./daten.js";
 import { kapitelBauen } from "./kapitel.js";
 import { karteOeffnen, karteSchliessen, karteOffen, karteElement } from "./karte.js";
 import { tx, sprache_, weltName } from "./texte.js";
@@ -502,6 +502,7 @@ function zeitraumWaehlen(z) {
   cursorSetzen();
   for (const b of document.querySelectorAll("#zeit button")) b.setAttribute("aria-pressed", String(b.dataset.z === z));
   zieleSetzen();
+  urlMerken();
 }
 function weltWaehlen(id) {
   zustand.welt = id;
@@ -509,6 +510,7 @@ function weltWaehlen(id) {
   leg.classList.toggle("gefiltert", !!id);
   for (const b of leg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.welt === id));
   zieleSetzen();
+  urlMerken();
   if (id) {
     const r = galaxieRichtung(id);
     if (r) { zustand.zielYaw = -Math.atan2(r[0], -r[2]); zustand.zielPitch = Math.asin(r[1]); zustand.drift = false; }
@@ -569,7 +571,28 @@ function sternWaehlen(i) {
   zustand.gewaehlt = i;
   const p = zustand.pos[i];
   zustand.zielYaw = -Math.atan2(p[0], -p[2]); zustand.zielPitch = Math.asin(p[1]); zustand.drift = false; blickBegrenzen();
-  karteOeffnen(s, { rang: rangIn, beimSchliessen: () => { zustand.gewaehlt = -1; } });
+  karteOeffnen(s, { rang: rangIn, beimSchliessen: () => { zustand.gewaehlt = -1; urlMerken(); }, link: permalinkTeilbar() ? location.origin + location.pathname + zustandZuSearch(urlStand(s.id), location.search) : null });
+  urlMerken();
+}
+// Permalinks: Stern, Zeitraum und Welt in der Adresse. Nur im öffentlichen Himmel: Namen aus einem
+// eigenen Himmel oder einem fremden Vergleich gehören nicht in eine Adresse.
+const permalinkTeilbar = () => !zustand.eigener && !zustand.vergleich && !!zustand.snapshot;
+function urlStand(sternId) { return { stern: sternId ?? null, zeit: zustand.zeitraum, welt: zustand.welt }; }
+function urlMerken() {
+  if (!gebaut || !permalinkTeilbar()) return;
+  try {
+    const stern = zustand.gewaehlt >= 0 ? zustand.sterne[zustand.gewaehlt]?.id : null;
+    const neu = zustandZuSearch(urlStand(stern), location.search);
+    if (neu !== location.search) history.replaceState(null, "", location.pathname + neu + location.hash);
+  } catch { /* file:// oder gesperrte History: dann eben ohne Adresse */ }
+}
+/** Zustand aus der Adresse anwenden (nach dem Aufbau des öffentlichen Himmels). */
+function urlAnwenden() {
+  if (!permalinkTeilbar()) return;
+  const u = urlZustand(location.search, zustand.snapshot);
+  if (u.zeit) zeitraumWaehlen(u.zeit);
+  if (u.welt) weltWaehlen(u.welt);
+  if (u.stern) { const i = zustand.sterne.findIndex((s) => s.id === u.stern); if (i >= 0) sternWaehlen(i); }
 }
 function sternPerId(id) { const i = zustand.sterne.findIndex((s) => s.id === id); if (i >= 0) { sternWaehlen(i); scrollTo({ top: 0, behavior: ruhig.matches ? "auto" : "smooth" }); } }
 
@@ -673,6 +696,7 @@ export function himmelAufbauen(snap, { verlauf = null, quelle = TU.quelleStandar
   const kapitel = kapitelBauen($("#rueckblick"), snap, liste, { verlauf, eigener, vergleich });
   kapitelVerdrahten(kapitel);
   gebaut = true;
+  urlAnwenden();
   if (!keinWebgl && !laeuftSchonTick) { laeuftSchonTick = true; tick(); }
 }
 let laeuftSchonTick = false;

@@ -179,3 +179,32 @@ test("Alter eigener Himmel mit Cover- und Bild-URLs rechnet weiter, Bilder falle
   assert.ok(s.every((x) => !("bild" in x)));
   assert.equal(s.find((x) => x.id === "a").songs.length, 3);
 });
+
+// ---------------------------------------------------------------- Permalinks
+import { urlZustand, zustandZuSearch } from "../public/daten.js";
+
+test("Permalink: Roundtrip von Stern, Zeitraum und Welt", () => {
+  const id = Object.keys(snap.kuenstler)[0];
+  const z = { stern: id, zeit: "4w", welt: "rap" };
+  const search = zustandZuSearch(z);
+  assert.deepEqual(urlZustand(search, snap), z);
+});
+
+test("Permalink: unbekannte Sterne, Welten und Zeiträume werden verworfen", () => {
+  assert.deepEqual(urlZustand("?stern=gibtsnicht&zeit=2w&welt=schlager", snap), { stern: null, zeit: null, welt: null });
+  assert.deepEqual(urlZustand("?stern=<script>&zeit=&welt=", snap), { stern: null, zeit: null, welt: null });
+  assert.deepEqual(urlZustand("", snap), { stern: null, zeit: null, welt: null });
+  assert.deepEqual(urlZustand(undefined), { stern: null, zeit: null, welt: null });
+  // ohne Schnappschuss zählt nur die Form der Kennung
+  assert.equal(urlZustand("?stern=abc123").stern, "abc123");
+});
+
+test("Permalink: nur erlaubte Schlüssel, ?lang bleibt, Standard-Zeitraum entfällt", () => {
+  const id = Object.keys(snap.kuenstler)[0];
+  const s = zustandZuSearch({ stern: id, zeit: "1y", welt: null, fremd: "x" }, "?lang=en&zeit=6m&welt=pop&evil=1");
+  const q = new URLSearchParams(s);
+  assert.deepEqual([...q.keys()].sort(), ["evil", "lang", "stern"].sort());
+  assert.equal(q.get("lang"), "en");
+  assert.equal(zustandZuSearch({}, "?lang=de"), "?lang=de");
+  assert.equal(zustandZuSearch({ stern: null, zeit: "kaputt", welt: "kaputt" }), "");
+});

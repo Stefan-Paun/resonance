@@ -21,12 +21,30 @@ function anlegen() {
   el.setAttribute("aria-modal", "false");
   el.hidden = true;
   document.body.appendChild(el);
-  el.addEventListener("click", (e) => { if (e.target.closest("[data-zu]")) karteSchliessen(); });
+  el.addEventListener("click", (e) => {
+    if (e.target.closest("[data-zu]")) karteSchliessen();
+    const k = e.target.closest("[data-link]");
+    if (k) linkKopieren(k);
+  });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !el.hidden) karteSchliessen(); });
 }
 
+/** Legt den Link in die Zwischenablage; ohne Berechtigung bleibt er markiert zum Kopieren per Hand. */
+async function linkKopieren(knopf) {
+  const U = tx().ui, text = knopf.dataset.link;
+  try {
+    await navigator.clipboard.writeText(text);
+    knopf.textContent = U.linkKopiert;
+  } catch {
+    const feld = document.createElement("input");
+    feld.type = "text"; feld.readOnly = true; feld.value = text; feld.className = "link-feld"; feld.setAttribute("aria-label", U.linkKopieren);
+    knopf.replaceWith(feld);
+    feld.focus(); feld.select();
+  }
+}
+
 /** Öffnet die Karte für einen Stern. rang(z, id) liefert den Platz im Zeitraum oder null. */
-export function karteOeffnen(stern, { rang, beimSchliessen: cb } = {}) {
+export function karteOeffnen(stern, { rang, beimSchliessen: cb, link = null } = {}) {
   if (!el) anlegen();
   beimSchliessen = cb || null;
   zuletztFokus = document.activeElement;
@@ -50,6 +68,7 @@ export function karteOeffnen(stern, { rang, beimSchliessen: cb } = {}) {
         <span class="song-t"><b>${esc(s.name)}</b><small>${esc(s.album || "")}${s.erschienen ? `${s.album ? " · " : ""}${esc(String(s.erschienen).slice(0, 4))}` : ""}</small></span>
         <span class="song-d">${Number.isFinite(s.dauer_ms) ? dauerText(s.dauer_ms) : ""}</span>
       </li>`).join("")}</ol>` : anonym ? `<p class="tags">${esc(TK.nurAnzahl(anonym))}</p>` : `<p class="tags">${esc(TK.keineSongs)}</p>`}
+    ${link ? `<p class="fuss"><button type="button" class="link-kopieren" data-link="${esc(link)}">${esc(tx().ui.linkKopieren)}</button></p>` : ""}
     ${spotifyUrl(stern.url) ? `<p class="fuss"><a href="${esc(spotifyUrl(stern.url))}" target="_blank" rel="noopener">${esc(TK.aufSpotify)}</a></p>` : ""}`;
   el.setAttribute("aria-labelledby", "stern-h");
   el.hidden = false;

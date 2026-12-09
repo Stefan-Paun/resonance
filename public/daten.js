@@ -200,3 +200,42 @@ export const LANDNAMEN = {
   CZ: "Tschechien", IE: "Irland", DK: "Dänemark", BE: "Belgien", PL: "Polen", NG: "Nigeria", JM: "Jamaika", AR: "Argentinien",
   CL: "Chile", DO: "Dominikanische Republik", CU: "Kuba", NZ: "Neuseeland", IS: "Island", FI: "Finnland", PT: "Portugal",
 };
+
+// ---------------------------------------------------------------- Permalinks
+
+const URL_STANDARD_ZEIT = "1y";
+const KUENSTLER_ID = /^[A-Za-z0-9]{1,40}$/;
+
+/**
+ * Liest Stern, Zeitraum und Welt aus einer Adresse (`?stern=…&zeit=4w&welt=rap`).
+ * Alles Unbekannte wird verworfen (null); `snapshot` ist optional und prüft, ob der Stern dort existiert.
+ */
+export function urlZustand(search, snapshot = null) {
+  const q = new URLSearchParams(search || "");
+  const roh = (k) => { const v = q.get(k); return v === null ? null : v.trim(); };
+  const stern = roh("stern"), zeit = roh("zeit"), welt = roh("welt");
+  return {
+    stern: stern && KUENSTLER_ID.test(stern) && (!snapshot || Object.hasOwn(snapshot.kuenstler || {}, stern)) ? stern : null,
+    zeit: ZEITRAEUME.includes(zeit) ? zeit : null,
+    welt: WELTEN.some((w) => w.id === welt) ? welt : null,
+  };
+}
+
+/**
+ * Schreibt den Zustand zurück in eine Query. `basis` ist die bisherige Query: andere Schlüssel
+ * (z. B. `lang`) bleiben erhalten, die drei eigenen werden ersetzt. Der Standard-Zeitraum bleibt weg.
+ */
+export function zustandZuSearch(zustand, basis = "") {
+  const q = new URLSearchParams(basis || "");
+  for (const k of ["stern", "zeit", "welt"]) q.delete(k);
+  const z = urlZustand(new URLSearchParams({
+    ...(zustand?.stern ? { stern: zustand.stern } : {}),
+    ...(zustand?.zeit ? { zeit: zustand.zeit } : {}),
+    ...(zustand?.welt ? { welt: zustand.welt } : {}),
+  }).toString());
+  if (z.stern) q.set("stern", z.stern);
+  if (z.zeit && z.zeit !== URL_STANDARD_ZEIT) q.set("zeit", z.zeit);
+  if (z.welt) q.set("welt", z.welt);
+  const s = q.toString();
+  return s ? "?" + s : "";
+}
